@@ -1,156 +1,85 @@
 package com.grievtech.app.ui.screens
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
-import com.grievtech.app.data.model.Category
-import com.grievtech.app.data.model.Complaint
-import com.grievtech.app.data.model.ComplaintStatus
-import com.grievtech.app.data.model.Priority
-import com.grievtech.app.ui.components.GrievTextField
-import com.grievtech.app.ui.components.GrievTopBar
-import com.grievtech.app.ui.components.PriorityBadge
-import com.grievtech.app.ui.components.StatusChip
-import com.grievtech.app.ui.theme.Elevation
-import com.grievtech.app.ui.theme.GrievTechTheme
-import com.grievtech.app.ui.theme.Shapes
-import com.grievtech.app.ui.theme.Spacing
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import coil.compose.AsyncImage
+import com.grievtech.app.R
+import com.grievtech.app.data.model.*
+import com.grievtech.app.ui.components.*
+import com.grievtech.app.util.Resource
+import com.grievtech.app.util.labelResource
 
 @Composable
-fun TrackComplaintScreen(
-    onComplaintClick: (String) -> Unit,
-    onBackClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var searchQuery by remember { mutableStateOf("") }
+fun TrackComplaintScreen(trackingId: String, onBackClick: () -> Unit,
+    modifier: Modifier = Modifier, byInternalId: Boolean = false,
+    viewModel: ComplaintReadViewModel = hiltViewModel()) {
+    val state by viewModel.track.collectAsState()
+    LaunchedEffect(trackingId, byInternalId) { viewModel.track(trackingId, byInternalId) }
+    Scaffold(modifier = modifier, topBar = { GrievTopBar(title = stringResource(R.string.p5_track), onBackClick = onBackClick,
+        actions = { TextButton(onClick = { viewModel.track(trackingId, byInternalId) }) { Text(stringResource(R.string.p5_refresh)) } }) }) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            when (val result = state) {
+                Resource.Loading -> CircularProgressIndicator()
+                is Resource.Error -> Text(stringResource(if (result.message == "NOT_FOUND") R.string.p5_not_found else R.string.p5_error))
+                is Resource.Success -> TrackContent(result.data)
+            }
+        }
+    }
+}
 
-    val mockComplaints = listOf(
-        Complaint(id = "c101", trackingId = "TRK1001", userId = "u1", category = Category.POTHOLES, title = "Pothole on Main St", description = "Deep pothole causing traffic", priority = Priority.NORMAL, status = ComplaintStatus.SUBMITTED, address = "Main St, Sector 4", createdAt = "2026-03-01"),
-        Complaint(id = "c102", trackingId = "TRK1002", userId = "u1", category = Category.STREETLIGHTS, title = "Streetlight broken", description = "Lamp post non-functional at night", priority = Priority.EMERGENCY, status = ComplaintStatus.IN_PROGRESS, address = "Park View Ave", createdAt = "2026-03-02"),
-        Complaint(id = "c103", trackingId = "TRK1003", userId = "u1", category = Category.GARBAGE, title = "Garbage overflow", description = "Bin not cleared for 3 days", priority = Priority.NORMAL, status = ComplaintStatus.RESOLVED, address = "Market Square", createdAt = "2026-02-28")
-    )
-
-    Scaffold(
-        topBar = {
-            GrievTopBar(
-                title = "Track Grievances",
-                subtitle = "Live Status Updates",
-                onBackClick = onBackClick
-            )
-        },
-        modifier = modifier
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(Spacing.lg)
-        ) {
-            GrievTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                label = "Search by ID or Title",
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(Spacing.md))
-
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                items(mockComplaints) { complaint ->
-                    ComplaintItemCard(
-                        complaint = complaint,
-                        onClick = { onComplaintClick(complaint.id) }
-                    )
+@Composable
+private fun TrackContent(result: TrackResult) {
+    val context = LocalContext.current
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(result.trackingId, style = MaterialTheme.typography.labelLarge)
+            Text(result.title, style = MaterialTheme.typography.headlineSmall)
+            Text(result.category.labelResource())
+            StatusChip(result.status); PriorityBadge(result.priority)
+            result.description?.let { Text(it) }
+            result.address?.let { Text(it) }
+            result.submittedBy?.let { Text(stringResource(R.string.p5_by, it)) }
+            Text(stringResource(R.string.p5_created, result.createdAt.take(10)))
+            result.resolvedAt?.let { Text(stringResource(R.string.p5_resolved, it.take(10))) }
+            if (result.grouped || result.reportCount > 1) Text(stringResource(R.string.p6_grouped, result.reportCount))
+        }
+    }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.p5_timeline), style = MaterialTheme.typography.titleLarge)
+            ComplaintStatus.entries.forEach { step ->
+                val events = result.history.filter { it.status == step }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(if (events.isNotEmpty()) "●" else "○", color = MaterialTheme.colorScheme.primary)
+                    Column {
+                        Text(step.labelResource(), style = MaterialTheme.typography.titleMedium)
+                        if (events.isEmpty()) Text(stringResource(if (step == result.status) R.string.p5_current else R.string.p5_no_event))
+                        events.forEach { event ->
+                            event.at?.let { Text(it.replace('T', ' ').take(16)) }
+                            event.note?.let { Text(it) }
+                        }
+                    }
                 }
             }
         }
     }
-}
-
-@Composable
-private fun ComplaintItemCard(
-    complaint: Complaint,
-    onClick: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = Shapes.medium,
-        elevation = CardDefaults.cardElevation(defaultElevation = Elevation.low)
-    ) {
-        Column(modifier = Modifier.padding(Spacing.md)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = complaint.title,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    modifier = Modifier.weight(1f)
-                )
-                PriorityBadge(priority = complaint.priority)
-            }
-
-            Spacer(modifier = Modifier.height(Spacing.xs))
-
-            Text(
-                text = complaint.description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(modifier = Modifier.height(Spacing.sm))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                StatusChip(status = complaint.status)
-                Spacer(modifier = Modifier.weight(1f))
-                Text(
-                    text = complaint.createdAt ?: "",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.outline
-                )
+    result.mediaUrl?.takeIf { it.startsWith("https://") }?.let { url ->
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp)) {
+                Text(stringResource(R.string.p5_evidence), style = MaterialTheme.typography.titleMedium)
+                if (result.mediaType == MediaType.IMAGE) AsyncImage(model = url, contentDescription = stringResource(R.string.p5_evidence), modifier = Modifier.fillMaxWidth().height(220.dp))
+                TextButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }) { Text(stringResource(R.string.p5_open)) }
             }
         }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun TrackComplaintScreenPreview() {
-    GrievTechTheme {
-        TrackComplaintScreen(
-            onComplaintClick = {},
-            onBackClick = {}
-        )
     }
 }

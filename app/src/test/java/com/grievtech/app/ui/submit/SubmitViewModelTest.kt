@@ -175,9 +175,6 @@ class FakeComplaintRepository : ComplaintRepository {
         emit(Resource.Success(complaint.copy(id = "comp_123", trackingId = "GT-984210")))
     }
 
-    override suspend fun checkDuplicates(complaint: Complaint): List<Complaint> {
-        return emptyList()
-    }
 
     override suspend fun trackByTrackingId(trackingId: String): Resource<TrackResult> {
         return Resource.Success(TrackResult(trackingId = trackingId))
@@ -185,6 +182,7 @@ class FakeComplaintRepository : ComplaintRepository {
 }
 
 class FakeLocationProvider : LocationProvider(ContextWrapper(null)) {
+    override fun observeLocationState(): Flow<Boolean> = kotlinx.coroutines.flow.emptyFlow()
     var isLocationEnabledValue = true
 
     override fun isLocationEnabled(): Boolean = isLocationEnabledValue
@@ -212,7 +210,7 @@ class FakeMediaProcessor : MediaProcessor(ContextWrapper(null)) {
         mediaType = MediaType.IMAGE
     )
 
-    override fun processMediaUri(uri: Uri): MediaProcessResult {
+    override suspend fun processMediaUri(uri: Uri): MediaProcessResult {
         return stubResult
     }
 }

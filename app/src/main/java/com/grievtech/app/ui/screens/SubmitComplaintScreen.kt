@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
@@ -71,6 +72,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -94,6 +96,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
+import androidx.core.content.ContextCompat
 import coil.compose.rememberAsyncImagePainter
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
@@ -159,6 +162,29 @@ fun SubmitComplaintScreen(
         }
     }
 
+    val launchCamera = {
+        val photoFile = File(context.cacheDir, "camera_photo_${System.currentTimeMillis()}.jpg")
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", photoFile)
+        tempPhotoFile = photoFile
+        tempPhotoUri = uri
+        cameraLauncher.launch(uri)
+    }
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted -> if (granted) launchCamera() }
+    val locationPermissions = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { viewModel.fetchLocation() }
+    val requestLocation: () -> Unit = {
+        if (locationPermissions.any { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }) {
+            viewModel.fetchLocation()
+        } else {
+            locationPermissionLauncher.launch(locationPermissions)
+        }
+    }
+    LaunchedEffect(Unit) { requestLocation() }
+
     val documentPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -187,6 +213,7 @@ fun SubmitComplaintScreen(
         val successState = uiState.submissionState as SubmissionState.Success
         SubmissionSuccessContent(
             trackingId = successState.trackingId,
+            groupedCount = successState.createdComplaint.reportCount,
             onTrackClick = { onNavigateToTrack(successState.trackingId) },
             onHomeClick = onNavigateHome,
             modifier = modifier
@@ -224,7 +251,7 @@ fun SubmitComplaintScreen(
                         .fillMaxWidth()
                         .padding(Spacing.md)
                 ) {
-                    if (uiState.submissionState is SubmissionState.Uploading) {
+                    if (uiState.submissionState is SubmissionState.Uploading || uiState.isProcessingMedia) {
                         LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                         Spacer(modifier = Modifier.height(Spacing.xs))
                     }
@@ -498,11 +525,11 @@ fun SubmitComplaintScreen(
                             GrievButton(
                                 text = stringResource(R.string.take_photo),
                                 onClick = {
-                                    val photoFile = File(context.externalCacheDir, "camera_photo_${System.currentTimeMillis()}.jpg")
-                                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", photoFile)
-                                    tempPhotoFile = photoFile
-                                    tempPhotoUri = uri
-                                    cameraLauncher.launch(uri)
+                                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                                        launchCamera()
+                                    } else {
+                                        cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+                                    }
                                 },
                                 type = GrievButtonType.OUTLINED,
                                 modifier = Modifier.weight(1f)
@@ -658,10 +685,8 @@ fun SubmitComplaintScreen(
                                 title = if (uiState.locationSource == "photo_exif") stringResource(R.string.location_from_photo) else stringResource(R.string.location_label)
                             )
                             Spacer(modifier = Modifier.weight(1f))
-                            if (uiState.locationMode is LocationMode.DeviceFix) {
-                                TextButton(onClick = viewModel::fetchLocation) {
-                                    Text(stringResource(R.string.retry))
-                                }
+                            TextButton(onClick = requestLocation) {
+                                Text(stringResource(R.string.retry))
                             }
                         }
 
@@ -868,6 +893,7 @@ private fun StepHeader(number: String, title: String) {
 @Composable
 private fun SubmissionSuccessContent(
     trackingId: String,
+    groupedCount: Int = 1,
     onTrackClick: () -> Unit,
     onHomeClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -906,6 +932,10 @@ private fun SubmissionSuccessContent(
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+            if (groupedCount > 1) {
+                Text(stringResource(R.string.p6_grouped, groupedCount), color = MaterialTheme.colorScheme.primary)
+            }
 
             Spacer(modifier = Modifier.height(Spacing.xl))
 

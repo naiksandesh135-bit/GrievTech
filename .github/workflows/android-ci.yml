@@ -1,0 +1,39 @@
+name: Android build and unit tests
+
+on:
+  push:
+    branches: [main, 'feature/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Install Android platform
+        run: sdkmanager 'platforms;android-35'
+      - name: Configure offline test credentials
+        run: |
+          printf '%s\n' 'SUPABASE_URL=https://example.invalid' 'SUPABASE_ANON_KEY=ci-placeholder' 'MAPS_API_KEY=ci-placeholder' > local.properties
+      - name: Build and run JVM unit tests
+        run: bash ./gradlew --no-daemon :app:assembleDebug :app:testDebugUnitTest
+      - name: Upload unit test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-unit-test-results
+          path: |
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/test-results/testDebugUnitTest/
+          if-no-files-found: warn

@@ -52,7 +52,7 @@ class AuthRepositoryImpl @Inject constructor(
             Log.d("GrievTechAuth", "SignUp request completed successfully. User UUID: $userId")
             emit(Resource.Success(Unit))
         } catch (e: Exception) {
-            Log.e("GrievTechAuth", "SignUp error [${e.javaClass.simpleName}]: message=${e.message}", e)
+            Log.e("GrievTechAuth", "SignUp error [${e.javaClass.simpleName}]")
             emit(Resource.Error(e.toUserFriendlyMessage("GrievTechAuth"), e))
         }
     }
@@ -99,7 +99,7 @@ class AuthRepositoryImpl @Inject constructor(
     override val sessionStatus: Flow<Boolean>
         get() = supabaseClient.auth.sessionStatus.map { status ->
             val isAuth = status is SessionStatus.Authenticated
-            Log.d("GrievTechAuth", "SessionStatus changed: $status (Authenticated=$isAuth)")
+            Log.d("GrievTechAuth", "Session status changed (Authenticated=$isAuth)")
             isAuth
         }
 

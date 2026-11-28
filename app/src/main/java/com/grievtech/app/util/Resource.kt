@@ -9,7 +9,7 @@ sealed class Resource<out T> {
 }
 
 fun Throwable.toUserFriendlyMessage(tag: String = "GrievTechAuth"): String {
-    Log.e(tag, "Authentication error [${this.javaClass.simpleName}]: ${this.message}", this)
+    Log.e(tag, "Request failed [${this.javaClass.simpleName}]")
 
     val msg = this.message?.lowercase() ?: ""
     val className = this.javaClass.name.lowercase()
@@ -44,7 +44,6 @@ fun Throwable.toUserFriendlyMessage(tag: String = "GrievTechAuth"): String {
         msg.contains("serializationexception") || className.contains("serializationexception") || msg.contains("expected start of the object") ->
             "Supabase authentication configuration problem. Unexpected server response."
 
-        else -> this.localizedMessage?.takeIf { it.isNotBlank() }
-            ?: "An unexpected error occurred. Please try again."
+        else -> "An unexpected error occurred. Please try again."
     }
 }

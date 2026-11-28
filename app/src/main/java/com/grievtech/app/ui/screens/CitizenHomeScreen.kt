@@ -1,161 +1,88 @@
 package com.grievtech.app.ui.screens
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddAlert
-import androidx.compose.material.icons.filled.Assignment
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ExitToApp
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
-import com.grievtech.app.data.model.Profile
-import com.grievtech.app.data.model.UserRole
-import com.grievtech.app.ui.components.GrievButton
-import com.grievtech.app.ui.components.GrievButtonType
-import com.grievtech.app.ui.components.GrievTopBar
-import com.grievtech.app.ui.components.StatCard
-import com.grievtech.app.ui.theme.GrievTechTheme
-import com.grievtech.app.ui.theme.Spacing
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import coil.compose.AsyncImage
+import com.grievtech.app.R
+import com.grievtech.app.data.model.*
+import com.grievtech.app.ui.components.*
+import com.grievtech.app.util.Resource
+import com.grievtech.app.util.labelResource
 
 @Composable
-fun CitizenHomeScreen(
-    userProfile: Profile?,
-    onLogoutClick: () -> Unit,
-    onSubmitComplaintClick: () -> Unit,
-    onTrackComplaintsClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Scaffold(
-        topBar = {
-            GrievTopBar(
-                title = "Citizen Portal",
-                subtitle = userProfile?.let { "Welcome, ${it.fullName}" } ?: "Welcome, Citizen",
-                actions = {
-                    IconButton(onClick = onLogoutClick) {
-                        Icon(
-                            imageVector = Icons.Default.ExitToApp,
-                            contentDescription = "Logout",
-                            tint = MaterialTheme.colorScheme.onPrimary
-                        )
+fun CitizenHomeScreen(userProfile: Profile?, onLogoutClick: () -> Unit,
+    onSubmitComplaintClick: () -> Unit, onTrackComplaintsClick: () -> Unit,
+    onComplaintClick: (String) -> Unit, modifier: Modifier = Modifier,
+    viewModel: ComplaintReadViewModel = hiltViewModel()) {
+    val state by viewModel.list.collectAsState()
+    var query by rememberSaveable { mutableStateOf("") }
+    var filter by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(Unit) { viewModel.refresh() }
+    val rows = (state as? Resource.Success)?.data.orEmpty()
+    Scaffold(modifier = modifier, topBar = {
+        GrievTopBar(title = stringResource(R.string.p5_dashboard), subtitle = userProfile?.fullName.orEmpty(),
+            actions = { TextButton(onClick = onLogoutClick) { Text(stringResource(R.string.p5_logout)) } })
+    }) { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item {
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.p5_dashboard), style = MaterialTheme.typography.headlineSmall)
+                        if (state is Resource.Success) {
+                            Text(stringResource(R.string.p5_summary, rows.size, rows.count { it.status == ComplaintStatus.RESOLVED || it.status == ComplaintStatus.CLOSED }))
+                        }
+                        Button(onClick = onSubmitComplaintClick, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.p5_submit)) }
+                        OutlinedButton(onClick = onTrackComplaintsClick, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.p5_track)) }
                     }
                 }
-            )
-        },
-        modifier = modifier
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(Spacing.lg)
-        ) {
-            if (userProfile != null) {
-                Text(
-                    text = "Signed in as: ${userProfile.fullName} (${userProfile.phone})",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.height(Spacing.md))
             }
-
-            Text(
-                text = "Quick Actions",
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onBackground
-            )
-
-            Spacer(modifier = Modifier.height(Spacing.md))
-
-            GrievButton(
-                text = "+ Submit New Grievance",
-                onClick = onSubmitComplaintClick,
-                type = GrievButtonType.PRIMARY,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(Spacing.sm))
-
-            GrievButton(
-                text = "Track Submitted Complaints",
-                onClick = onTrackComplaintsClick,
-                type = GrievButtonType.SECONDARY,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(Spacing.xl))
-
-            Text(
-                text = "Your Activity Summary",
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onBackground
-            )
-
-            Spacer(modifier = Modifier.height(Spacing.md))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
-            ) {
-                StatCard(
-                    title = "Submitted",
-                    value = "5",
-                    icon = Icons.Default.Assignment,
-                    modifier = Modifier.weight(1f)
-                )
-                StatCard(
-                    title = "Resolved",
-                    value = "3",
-                    icon = Icons.Default.CheckCircle,
-                    iconTint = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.weight(1f)
-                )
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(stringResource(R.string.p5_my), style = MaterialTheme.typography.titleLarge)
+                    TextButton(onClick = viewModel::refresh) { Text(stringResource(R.string.p5_refresh)) }
+                }
+                OutlinedTextField(query, { query = it }, label = { Text(stringResource(R.string.p5_search)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                var expanded by remember { mutableStateOf(false) }
+                Box {
+                    TextButton(onClick = { expanded = true }) { Text(ComplaintStatus.entries.firstOrNull { it.name == filter }?.labelResource() ?: stringResource(R.string.p5_all)) }
+                    DropdownMenu(expanded, { expanded = false }) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.p5_all)) }, onClick = { filter = ""; expanded = false })
+                        ComplaintStatus.entries.forEach { status -> DropdownMenuItem(text = { Text(status.labelResource()) }, onClick = { filter = status.name; expanded = false }) }
+                    }
+                }
             }
-
-            Spacer(modifier = Modifier.height(Spacing.sm))
-
-            StatCard(
-                title = "Emergency Alerts Raised",
-                value = "1",
-                icon = Icons.Default.AddAlert,
-                iconTint = MaterialTheme.colorScheme.error,
-                subtitle = "Active priority response"
-            )
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            GrievButton(
-                text = "Log Out",
-                onClick = onLogoutClick,
-                type = GrievButtonType.OUTLINED,
-                modifier = Modifier.fillMaxWidth()
-            )
+            when (state) {
+                Resource.Loading -> item { CircularProgressIndicator() }
+                is Resource.Error -> item { Text(stringResource(R.string.p5_error)); Button(onClick = viewModel::refresh) { Text(stringResource(R.string.p5_refresh)) } }
+                is Resource.Success -> {
+                    val visible = rows.filter { (filter.isEmpty() || it.status.name == filter) && (it.title.contains(query, true) || it.trackingId.contains(query, true) || it.description.contains(query, true)) }.sortedByDescending { it.createdAt }
+                    if (visible.isEmpty()) item { Text(stringResource(R.string.p5_empty)) }
+                    items(visible, key = { it.id }) { complaint ->
+                        Card(onClick = { onComplaintClick(complaint.id) }, modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(complaint.trackingId, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                                Text(complaint.title, style = MaterialTheme.typography.titleMedium)
+                                Text(complaint.category.labelResource())
+                                StatusChip(complaint.status); PriorityBadge(complaint.priority)
+                                Text(complaint.description, maxLines = 2)
+                                complaint.createdAt?.let { Text(stringResource(R.string.p5_created, it.take(10))) }
+                                complaint.resolvedAt?.let { Text(stringResource(R.string.p5_resolved, it.take(10))) }
+                                if (complaint.duplicateOf != null || complaint.reportCount > 1) Text(stringResource(R.string.p6_grouped, complaint.reportCount))
+                                if (complaint.mediaType == MediaType.IMAGE && complaint.mediaUrl != null) AsyncImage(model = complaint.mediaUrl, contentDescription = stringResource(R.string.p5_evidence), modifier = Modifier.fillMaxWidth().height(120.dp))
+                            }
+                        }
+                    }
+                }
+            }
         }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun CitizenHomeScreenPreview() {
-    GrievTechTheme {
-        CitizenHomeScreen(
-            userProfile = Profile(fullName = "Jane Doe", phone = "+91 9876543210", role = UserRole.CITIZEN),
-            onLogoutClick = {},
-            onSubmitComplaintClick = {},
-            onTrackComplaintsClick = {}
-        )
     }
 }

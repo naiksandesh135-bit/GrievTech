@@ -44,7 +44,7 @@ class ProfileRepositoryImpl @Inject constructor(
             Resource.Success(profile)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
-            Log.e("GrievTechAuth", "Failed to fetch profile: ${e.javaClass.simpleName} - ${e.message}", e)
+            Log.e("GrievTechAuth", "Failed to fetch profile: ${e.javaClass.simpleName}")
             Resource.Error(e.toUserFriendlyMessage("GrievTechAuth"), e)
         }
     }
@@ -71,7 +71,7 @@ class ProfileRepositoryImpl @Inject constructor(
             emit(Resource.Success(Unit))
         } catch (e: Exception) {
             if (e is CancellationException) throw e
-            Log.e("GrievTechAuth", "Failed to update language: ${e.message}", e)
+            Log.e("GrievTechAuth", "Failed to update language: ${e.javaClass.simpleName}")
             emit(Resource.Error(e.toUserFriendlyMessage("GrievTechAuth"), e))
         }
     }

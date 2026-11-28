@@ -56,6 +56,7 @@ fun TrackEntryScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     val keyboardController = LocalSoftwareKeyboardController.current
 
+    val invalidId = stringResource(R.string.p5_invalid_id)
     val trackingPattern = Regex("^GT-\\d{6}$")
 
     Scaffold(
@@ -130,10 +131,10 @@ fun TrackEntryScreen(
                         ),
                         keyboardActions = KeyboardActions(onDone = {
                             keyboardController?.hide()
-                            if (trackingPattern.matches(trackingIdInput)) {
-                                onTrackSubmitted(trackingIdInput)
+                            if (trackingPattern.matches(trackingIdInput.trim())) {
+                                onTrackSubmitted(trackingIdInput.trim())
                             } else {
-                                errorMessage = "Tracking ID must be in format GT-XXXXXX (e.g. GT-123456)."
+                                errorMessage = invalidId
                             }
                         }),
                         modifier = Modifier
@@ -147,10 +148,10 @@ fun TrackEntryScreen(
                         text = stringResource(R.string.track_grievance),
                         onClick = {
                             keyboardController?.hide()
-                            if (trackingPattern.matches(trackingIdInput)) {
-                                onTrackSubmitted(trackingIdInput)
+                            if (trackingPattern.matches(trackingIdInput.trim())) {
+                                onTrackSubmitted(trackingIdInput.trim())
                             } else {
-                                errorMessage = "Tracking ID must be in format GT-XXXXXX (e.g. GT-123456)."
+                                errorMessage = invalidId
                             }
                         },
                         type = GrievButtonType.PRIMARY,

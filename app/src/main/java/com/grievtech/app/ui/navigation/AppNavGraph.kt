@@ -192,7 +192,8 @@ fun AppNavGraph(
                         },
                         onTrackComplaintsClick = {
                             navController.navigate(Screen.TrackEntry.route)
-                        }
+                        },
+                        onComplaintClick = { id -> navController.navigate(Screen.ComplaintDetail.createRoute(id)) }
                     )
                 }
                 is AuthState.Loading -> {
@@ -231,9 +232,7 @@ fun AppNavGraph(
         ) { backStackEntry ->
             val trackingId = backStackEntry.arguments?.getString("trackingId") ?: "GT-000000"
             TrackComplaintScreen(
-                onComplaintClick = { complaintId ->
-                    navController.navigate(Screen.ComplaintDetail.createRoute(complaintId))
-                },
+                trackingId = trackingId,
                 onBackClick = { navController.navigateUp() }
             )
         }

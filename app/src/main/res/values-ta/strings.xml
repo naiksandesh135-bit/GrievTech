@@ -195,4 +195,26 @@
     <!-- Empty State -->
     <string name="no_complaints_title">புகார்கள் எதுவும் இல்லை</string>
     <string name="no_complaints_desc">நீங்கள் இதுவரை எந்தப் புகாரும் அளிக்கவில்லை.</string>
+    <string name="p5_dashboard">குடிமக்கள் முகப்பு</string>
+    <string name="p5_logout">வெளியேறு</string>
+    <string name="p5_summary">%1$d புகார்கள் · %2$d தீர்க்கப்பட்டவை அல்லது மூடப்பட்டவை</string>
+    <string name="p5_submit">புகார் அளிக்கவும்</string>
+    <string name="p5_track">ஐடி மூலம் கண்காணிக்கவும்</string>
+    <string name="p5_my">எனது புகார்கள்</string>
+    <string name="p5_refresh">புதுப்பிக்கவும்</string>
+    <string name="p5_search">தலைப்பு அல்லது கண்காணிப்பு ஐடியை தேடவும்</string>
+    <string name="p5_all">அனைத்து நிலைகளும்</string>
+    <string name="p5_error">ஏற்ற முடியவில்லை. இணைப்பை சரிபார்த்து மீண்டும் முயலவும்.</string>
+    <string name="p5_empty">பொருந்தும் புகார்கள் இல்லை</string>
+    <string name="p5_created">சமர்ப்பிக்கப்பட்டது: %1$s</string>
+    <string name="p5_resolved">தீர்க்கப்பட்டது: %1$s</string>
+    <string name="p6_grouped">குழுவாக்கம் · மொத்தம் %1$d புகார்கள்</string>
+    <string name="p5_evidence">ஆதாரம்</string>
+    <string name="p5_by">%1$s சமர்ப்பித்தார்</string>
+    <string name="p5_timeline">நிலை காலவரிசை</string>
+    <string name="p5_current">தற்போதைய நிலை</string>
+    <string name="p5_no_event">பதிவான நிகழ்வு இல்லை</string>
+    <string name="p5_open">இணைப்பைத் திறக்கவும்</string>
+    <string name="p5_not_found">புகார் கிடைக்கவில்லை. கண்காணிப்பு ஐடியை சரிபார்க்கவும்.</string>
+    <string name="p5_invalid_id">GT-123456 வடிவத்தைப் பயன்படுத்தவும்.</string>
 </resources>

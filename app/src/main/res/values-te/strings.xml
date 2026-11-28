@@ -195,4 +195,26 @@
     <!-- Empty State -->
     <string name="no_complaints_title">ఫిర్యాదులు ఏవీ లేవు</string>
     <string name="no_complaints_desc">మీరు ఇంకా ఎటువంటి ఫిర్యాదు సమర్పించలేదు.</string>
+    <string name="p5_dashboard">పౌరుల డ్యాష్‌బోర్డ్</string>
+    <string name="p5_logout">లాగ్ అవుట్</string>
+    <string name="p5_summary">%1$d ఫిర్యాదులు · %2$d పరిష్కరించబడ్డాయి లేదా మూసివేయబడ్డాయి</string>
+    <string name="p5_submit">ఫిర్యాదు సమర్పించండి</string>
+    <string name="p5_track">ఐడీ ద్వారా ట్రాక్ చేయండి</string>
+    <string name="p5_my">నా ఫిర్యాదులు</string>
+    <string name="p5_refresh">రిఫ్రెష్ చేయండి</string>
+    <string name="p5_search">శీర్షిక లేదా ట్రాకింగ్ ఐడీ వెతకండి</string>
+    <string name="p5_all">అన్ని స్థితులు</string>
+    <string name="p5_error">లోడ్ కాలేదు. కనెక్షన్ తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.</string>
+    <string name="p5_empty">సరిపోలే ఫిర్యాదులు లేవు</string>
+    <string name="p5_created">సమర్పించిన తేదీ: %1$s</string>
+    <string name="p5_resolved">పరిష్కరించిన తేదీ: %1$s</string>
+    <string name="p6_grouped">సమూహం · మొత్తం %1$d ఫిర్యాదులు</string>
+    <string name="p5_evidence">ఆధారం</string>
+    <string name="p5_by">సమర్పించినవారు %1$s</string>
+    <string name="p5_timeline">స్థితి కాలక్రమం</string>
+    <string name="p5_current">ప్రస్తుత స్థితి</string>
+    <string name="p5_no_event">నమోదైన సంఘటన లేదు</string>
+    <string name="p5_open">జోడింపును తెరవండి</string>
+    <string name="p5_not_found">ఫిర్యాదు కనిపించలేదు. ట్రాకింగ్ ఐడీ తనిఖీ చేయండి.</string>
+    <string name="p5_invalid_id">GT-123456 ఆకృతిని ఉపయోగించండి.</string>
 </resources>

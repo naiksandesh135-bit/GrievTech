@@ -195,4 +195,26 @@
     <!-- Empty State -->
     <string name="no_complaints_title">No Complaints Found</string>
     <string name="no_complaints_desc">You haven\'t submitted any civic grievances yet. Report an issue in your area now.</string>
+    <string name="p5_dashboard">Citizen dashboard</string>
+    <string name="p5_logout">Sign out</string>
+    <string name="p5_summary">%1$d reports · %2$d resolved or closed</string>
+    <string name="p5_submit">Submit grievance</string>
+    <string name="p5_track">Track by ID</string>
+    <string name="p5_my">My complaints</string>
+    <string name="p5_refresh">Refresh</string>
+    <string name="p5_search">Search title or tracking ID</string>
+    <string name="p5_all">All statuses</string>
+    <string name="p5_error">Unable to load. Check your connection and retry.</string>
+    <string name="p5_empty">No matching complaints</string>
+    <string name="p5_created">Submitted: %1$s</string>
+    <string name="p5_resolved">Resolved: %1$s</string>
+    <string name="p6_grouped">Grouped · %1$d total reports</string>
+    <string name="p5_evidence">Evidence</string>
+    <string name="p5_by">Submitted by %1$s</string>
+    <string name="p5_timeline">Status timeline</string>
+    <string name="p5_current">Current status</string>
+    <string name="p5_no_event">No recorded event</string>
+    <string name="p5_open">Open attachment</string>
+    <string name="p5_not_found">Complaint not found. Check the tracking ID.</string>
+    <string name="p5_invalid_id">Use GT-123456 format.</string>
 </resources>

@@ -195,4 +195,26 @@
     <!-- Empty State -->
     <string name="no_complaints_title">कोई शिकायत नहीं मिली</string>
     <string name="no_complaints_desc">आपने अभी तक कोई शिकायत दर्ज नहीं की है।</string>
+    <string name="p5_dashboard">नागरिक डैशबोर्ड</string>
+    <string name="p5_logout">लॉग आउट</string>
+    <string name="p5_summary">%1$d शिकायतें · %2$d हल या बंद</string>
+    <string name="p5_submit">शिकायत दर्ज करें</string>
+    <string name="p5_track">आईडी से ट्रैक करें</string>
+    <string name="p5_my">मेरी शिकायतें</string>
+    <string name="p5_refresh">रीफ़्रेश करें</string>
+    <string name="p5_search">शीर्षक या ट्रैकिंग आईडी खोजें</string>
+    <string name="p5_all">सभी स्थितियाँ</string>
+    <string name="p5_error">लोड नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।</string>
+    <string name="p5_empty">कोई मिलती शिकायत नहीं</string>
+    <string name="p5_created">दर्ज: %1$s</string>
+    <string name="p5_resolved">हल: %1$s</string>
+    <string name="p6_grouped">समूहित · कुल %1$d शिकायतें</string>
+    <string name="p5_evidence">साक्ष्य</string>
+    <string name="p5_by">%1$s द्वारा दर्ज</string>
+    <string name="p5_timeline">स्थिति समयरेखा</string>
+    <string name="p5_current">वर्तमान स्थिति</string>
+    <string name="p5_no_event">कोई दर्ज घटना नहीं</string>
+    <string name="p5_open">संलग्नक खोलें</string>
+    <string name="p5_not_found">शिकायत नहीं मिली। ट्रैकिंग आईडी जाँचें।</string>
+    <string name="p5_invalid_id">GT-123456 प्रारूप का उपयोग करें।</string>
 </resources>

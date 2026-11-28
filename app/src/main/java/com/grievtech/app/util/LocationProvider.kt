@@ -15,6 +15,7 @@ import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -92,6 +93,7 @@ open class LocationProvider @Inject constructor(
             val cancellationTokenSource = CancellationTokenSource()
             val location: Location? = withTimeoutOrNull(15_000L) {
                 suspendCancellableCoroutine { continuation ->
+                    continuation.invokeOnCancellation { cancellationTokenSource.cancel() }
                     fusedLocationClient.getCurrentLocation(
                         Priority.PRIORITY_HIGH_ACCURACY,
                         cancellationTokenSource.token
@@ -101,7 +103,7 @@ open class LocationProvider @Inject constructor(
                         if (continuation.isActive) continuation.resume(null)
                     }
                 }
-            } ?: run {
+            } ?: withTimeoutOrNull(5_000L) {
                 suspendCancellableCoroutine { continuation ->
                     fusedLocationClient.lastLocation.addOnSuccessListener { loc ->
                         if (continuation.isActive) continuation.resume(loc)
@@ -123,19 +125,22 @@ open class LocationProvider @Inject constructor(
             } else {
                 LocationFetchResult.Error("Unable to capture GPS fix.")
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             LocationFetchResult.Error(e.localizedMessage ?: "Failed to fetch GPS location.")
         }
     }
 
     open suspend fun getAddressFromCoordinates(latitude: Double, longitude: Double): String = withContext(Dispatchers.IO) {
-        val fallbackAddress = String.format(Locale.US, "%.4f° N, %.4f° E", latitude, longitude)
+        val fallbackAddress = String.format(Locale.US, "%.4f, %.4f", latitude, longitude)
         try {
             if (!Geocoder.isPresent()) return@withContext fallbackAddress
             val geocoder = Geocoder(context, Locale.getDefault())
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                suspendCancellableCoroutine { continuation ->
+                withTimeoutOrNull(5_000L) {
+                suspendCancellableCoroutine<String> { continuation ->
                     geocoder.getFromLocation(latitude, longitude, 1, object : Geocoder.GeocodeListener {
                         override fun onGeocode(addresses: MutableList<Address>) {
                             val addr = addresses.firstOrNull()?.formatToString() ?: fallbackAddress
@@ -147,11 +152,14 @@ open class LocationProvider @Inject constructor(
                         }
                     })
                 }
+                } ?: fallbackAddress
             } else {
                 @Suppress("DEPRECATION")
                 val addresses = geocoder.getFromLocation(latitude, longitude, 1)
                 addresses?.firstOrNull()?.formatToString() ?: fallbackAddress
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             fallbackAddress
         }

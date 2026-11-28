@@ -22,6 +22,7 @@ import com.grievtech.app.util.SpeechState
 import com.grievtech.app.util.UserLocationData
 import com.grievtech.app.util.VoiceInputManager
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -54,6 +55,7 @@ data class SubmitUiState(
     val locationSource: String = "device_gps",
     val photoGeotagged: Boolean = false,
     val isFetchingLocation: Boolean = false,
+    val isProcessingMedia: Boolean = false,
     val locationError: String? = null,
     val mediaValidationError: String? = null,
     val showLocationOffDialog: Boolean = false,
@@ -84,6 +86,10 @@ class SubmitViewModel @Inject constructor(
     val uiState: StateFlow<SubmitUiState> = _uiState.asStateFlow()
 
     val speechState: StateFlow<SpeechState> = voiceInputManager.speechState
+
+    private var locationJob: Job? = null
+    private var mediaJob: Job? = null
+    private var exifJob: Job? = null
 
     init {
         observeSpeechState()
@@ -125,6 +131,7 @@ class SubmitViewModel @Inject constructor(
                 if (isEnabled) {
                     fetchLocation()
                 } else {
+                    locationJob?.cancel()
                     _uiState.update { state ->
                         state.copy(
                             locationMode = LocationMode.DeviceOff,
@@ -177,12 +184,15 @@ class SubmitViewModel @Inject constructor(
     }
 
     fun onMediaSelected(uri: Uri) {
-        viewModelScope.launch {
+        mediaJob?.cancel()
+        _uiState.update { it.copy(isProcessingMedia = true) }
+        mediaJob = viewModelScope.launch {
             when (val processResult = mediaProcessor.processMediaUri(uri)) {
                 is MediaProcessResult.Success -> {
                     val geoPoint = processResult.geoPoint
                     _uiState.update { state ->
                         state.copy(
+                            isProcessingMedia = false,
                             mediaResult = processResult,
                             selectedMediaUri = uri,
                             selectedMediaName = processResult.fileName,
@@ -195,7 +205,7 @@ class SubmitViewModel @Inject constructor(
                 }
                 is MediaProcessResult.Error -> {
                     _uiState.update {
-                        it.copy(submissionState = SubmissionState.Error(processResult.message))
+                        it.copy(isProcessingMedia = false, submissionState = SubmissionState.Error(processResult.message))
                     }
                 }
             }
@@ -214,8 +224,10 @@ class SubmitViewModel @Inject constructor(
     }
 
     fun clearMedia() {
+        mediaJob?.cancel()
         _uiState.update {
             it.copy(
+                isProcessingMedia = false,
                 mediaResult = null,
                 selectedMediaUri = null,
                 selectedMediaName = null,
@@ -228,7 +240,8 @@ class SubmitViewModel @Inject constructor(
     }
 
     fun fetchLocation() {
-        viewModelScope.launch {
+        locationJob?.cancel()
+        locationJob = viewModelScope.launch {
             _uiState.update { it.copy(isFetchingLocation = true, locationError = null) }
             if (!locationProvider.isLocationEnabled()) {
                 _uiState.update {
@@ -294,6 +307,7 @@ class SubmitViewModel @Inject constructor(
     }
 
     fun reevaluateEvidenceAndLocation() {
+        exifJob?.cancel()
         val state = _uiState.value
         val mode = state.locationMode
         val geoPoint = state.attachmentGeoPoint
@@ -324,7 +338,8 @@ class SubmitViewModel @Inject constructor(
                         )
                     }
                 } else if (geoPoint != null && geoPoint.isValid()) {
-                    viewModelScope.launch {
+                    _uiState.update { it.copy(locationData = null, mediaValidationError = "Reading photo location…") }
+                    exifJob = viewModelScope.launch {
                         val address = locationProvider.getAddressFromCoordinates(geoPoint.latitude, geoPoint.longitude)
                         val exifLocationData = UserLocationData(
                             latitude = geoPoint.latitude,
@@ -377,10 +392,10 @@ class SubmitViewModel @Inject constructor(
     fun isFormValid(): Boolean {
         val state = _uiState.value
         val isTitleValid = state.title.isNotBlank()
-        val isDescValid = state.description.length >= 20
-        val isLocationValid = state.locationData != null
-        val isMediaValid = state.selectedMediaUri != null && state.mediaValidationError == null
-        val notUploading = state.submissionState !is SubmissionState.Uploading
+        val isDescValid = state.description.trim().length >= 20
+        val isLocationValid = state.locationData != null && !state.isFetchingLocation
+        val isMediaValid = state.selectedMediaUri != null && state.mediaResult is MediaProcessResult.Success && state.mediaValidationError == null && !state.isProcessingMedia
+        val notUploading = state.submissionState !is SubmissionState.Uploading && state.submissionState !is SubmissionState.Success
 
         return isTitleValid && isDescValid && isLocationValid && isMediaValid && notUploading
     }
@@ -401,6 +416,7 @@ class SubmitViewModel @Inject constructor(
             photoGeotagged = state.photoGeotagged
         )
 
+        _uiState.update { it.copy(submissionState = SubmissionState.Uploading) }
         viewModelScope.launch {
             complaintRepository.createComplaint(complaint, state.mediaResult).collectLatest { result ->
                 when (result) {

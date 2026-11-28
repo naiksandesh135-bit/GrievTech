@@ -11,6 +11,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -37,7 +39,11 @@ open class MediaProcessor @Inject constructor(
         const val MAX_IMAGE_DIMENSION = 1600
     }
 
-    open fun processMediaUri(uri: Uri): MediaProcessResult {
+    open suspend fun processMediaUri(uri: Uri): MediaProcessResult = withContext(Dispatchers.IO) {
+        processMedia(uri)
+    }
+
+    private fun processMedia(uri: Uri): MediaProcessResult {
         return try {
             val contentResolver = context.contentResolver
             val mimeType = contentResolver.getType(uri) ?: getMimeTypeFromExtension(uri)
@@ -58,9 +64,8 @@ open class MediaProcessor @Inject constructor(
                         return MediaProcessResult.Error("Image file size exceeds the 10 MB limit.")
                     }
                     val compressedBytes = compressImage(uri, extractedGeoPoint)
-                    val extension = getExtensionFromMime(mimeType, "jpg")
-                    val fileName = "img_${System.currentTimeMillis()}.$extension"
-                    MediaProcessResult.Success(compressedBytes, fileName, mimeType, MediaType.IMAGE, extractedGeoPoint)
+                    val fileName = "img_${System.currentTimeMillis()}.jpg"
+                    MediaProcessResult.Success(compressedBytes, fileName, "image/jpeg", MediaType.IMAGE, extractedGeoPoint)
                 }
                 MediaType.VIDEO -> {
                     if (fileSize > MAX_VIDEO_SIZE_BYTES) {

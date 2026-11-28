@@ -195,4 +195,26 @@
     <!-- Empty State -->
     <string name="no_complaints_title">ಯಾವುದೇ ದೂರುಗಳು ಕಂಡುಬಂದಿಲ್ಲ</string>
     <string name="no_complaints_desc">ನೀವು ഇതുವರೆಗೆ ಯಾವುದೇ ದೂರು ಸಲ್ಲಿಸಿಲ್ಲ.</string>
+    <string name="p5_dashboard">ನಾಗರಿಕ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್</string>
+    <string name="p5_logout">ಲಾಗ್ ಔಟ್</string>
+    <string name="p5_summary">%1$d ದೂರುಗಳು · %2$d ಪರಿಹರಿಸಲಾಗಿದೆ ಅಥವಾ ಮುಚ್ಚಲಾಗಿದೆ</string>
+    <string name="p5_submit">ದೂರು ಸಲ್ಲಿಸಿ</string>
+    <string name="p5_track">ಐಡಿ ಮೂಲಕ ಟ್ರ್ಯಾಕ್ ಮಾಡಿ</string>
+    <string name="p5_my">ನನ್ನ ದೂರುಗಳು</string>
+    <string name="p5_refresh">ರಿಫ್ರೆಶ್ ಮಾಡಿ</string>
+    <string name="p5_search">ಶೀರ್ಷಿಕೆ ಅಥವಾ ಟ್ರ್ಯಾಕಿಂಗ್ ಐಡಿ ಹುಡುಕಿ</string>
+    <string name="p5_all">ಎಲ್ಲಾ ಸ್ಥಿತಿಗಳು</string>
+    <string name="p5_error">ಲೋಡ್ ಆಗಲಿಲ್ಲ. ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="p5_empty">ಹೊಂದುವ ದೂರುಗಳಿಲ್ಲ</string>
+    <string name="p5_created">ಸಲ್ಲಿಸಲಾಗಿದೆ: %1$s</string>
+    <string name="p5_resolved">ಪರಿಹರಿಸಲಾಗಿದೆ: %1$s</string>
+    <string name="p6_grouped">ಗುಂಪು · ಒಟ್ಟು %1$d ದೂರುಗಳು</string>
+    <string name="p5_evidence">ಸಾಕ್ಷ್ಯ</string>
+    <string name="p5_by">ಸಲ್ಲಿಸಿದವರು %1$s</string>
+    <string name="p5_timeline">ಸ್ಥಿತಿಯ ಕಾಲರೇಖೆ</string>
+    <string name="p5_current">ಪ್ರಸ್ತುತ ಸ್ಥಿತಿ</string>
+    <string name="p5_no_event">ದಾಖಲಾದ ಘಟನೆ ಇಲ್ಲ</string>
+    <string name="p5_open">ಲಗತ್ತನ್ನು ತೆರೆಯಿರಿ</string>
+    <string name="p5_not_found">ದೂರು ಸಿಗಲಿಲ್ಲ. ಟ್ರ್ಯಾಕಿಂಗ್ ಐಡಿ ಪರಿಶೀಲಿಸಿ.</string>
+    <string name="p5_invalid_id">GT-123456 ಮಾದರಿಯನ್ನು ಬಳಸಿ.</string>
 </resources>
