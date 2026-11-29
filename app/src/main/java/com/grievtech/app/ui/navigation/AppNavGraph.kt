@@ -204,9 +204,6 @@ fun AppNavGraph(
         }
 
         composable(Screen.CitizenHome.route) {
-            val notificationViewModel: NotificationViewModel = hiltViewModel()
-            val unreadCount by notificationViewModel.unreadCount.collectAsState()
-
             val permissionLauncher = rememberLauncherForActivityResult(
                 contract = ActivityResultContracts.RequestPermission()
             ) { _ -> }
@@ -242,7 +239,7 @@ fun AppNavGraph(
                         onComplaintClick = { id -> navController.navigate(Screen.ComplaintDetail.createRoute(id)) },
                         onFeedbackClick = { navController.navigate(Screen.Feedback.route) },
                         onNotificationClick = { navController.navigate(Screen.Notifications.route) },
-                        unreadCount = unreadCount
+                        onChatClick = { navController.navigate(Screen.Chat.route) }
                     )
                 }
                 else -> {
@@ -261,7 +258,7 @@ fun AppNavGraph(
                         onComplaintClick = { id -> navController.navigate(Screen.ComplaintDetail.createRoute(id)) },
                         onFeedbackClick = { navController.navigate(Screen.Feedback.route) },
                         onNotificationClick = { navController.navigate(Screen.Notifications.route) },
-                        unreadCount = unreadCount
+                        onChatClick = { navController.navigate(Screen.Chat.route) }
                     )
                 }
             }
@@ -413,6 +410,15 @@ fun AppNavGraph(
 
         composable(Screen.Notifications.route) {
             NotificationsScreen(
+                onBackClick = { navController.popBackStack() },
+                onNavigateToTrack = { trackingId ->
+                    navController.navigate(Screen.TrackComplaint.createRoute(trackingId))
+                }
+            )
+        }
+
+        composable(Screen.Chat.route) {
+            com.grievtech.app.ui.screens.ChatScreen(
                 onBackClick = { navController.popBackStack() },
                 onNavigateToTrack = { trackingId ->
                     navController.navigate(Screen.TrackComplaint.createRoute(trackingId))

@@ -8,6 +8,9 @@ import com.grievtech.app.util.Resource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -62,46 +65,104 @@ class NotificationViewModelTest {
     }
 
     @Test
-    fun notificationViewModel_fetchesNotificationsAndUnreadCount() = runTest {
+    fun markRead_success_countDrops() = runTest {
         val mockPrefs = mock(NotificationPreferences::class.java)
         `when`(mockPrefs.notificationsEnabled).thenReturn(flowOf(true))
 
         val viewModel = NotificationViewModel(fakeRepository, mockPrefs)
-
+        viewModel.refresh()
         testDispatcher.scheduler.advanceUntilIdle()
 
-        val listState = viewModel.notificationsState.value
-        assertTrue(listState is Resource.Success)
-        assertEquals(2, (listState as Resource.Success).data.size)
+        assertEquals(3, viewModel.unreadCount.value)
 
-        assertEquals(1, viewModel.unreadCount.value)
+        viewModel.markRead("n1")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(2, viewModel.unreadCount.value)
+    }
+
+    @Test
+    fun markRead_failure_rollsBack() = runTest {
+        val mockPrefs = mock(NotificationPreferences::class.java)
+        `when`(mockPrefs.notificationsEnabled).thenReturn(flowOf(true))
+
+        fakeRepository.shouldFailMarkRead = true
+        val viewModel = NotificationViewModel(fakeRepository, mockPrefs)
+        viewModel.refresh()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(3, viewModel.unreadCount.value)
+
+        viewModel.markRead("n1")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(3, viewModel.unreadCount.value)
+    }
+
+    @Test
+    fun markAllRead_clearsUnreadCount() = runTest {
+        val mockPrefs = mock(NotificationPreferences::class.java)
+        `when`(mockPrefs.notificationsEnabled).thenReturn(flowOf(true))
+
+        val viewModel = NotificationViewModel(fakeRepository, mockPrefs)
+        viewModel.refresh()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(3, viewModel.unreadCount.value)
+
+        viewModel.markAllRead()
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(0, viewModel.unreadCount.value)
     }
 }
 
 class FakeNotificationRepository : NotificationRepository {
 
+    var shouldFailMarkRead = false
+
     private val sampleNotifications = mutableListOf(
         NotificationItem(id = "n1", trackingId = "GT-001", isRead = false),
-        NotificationItem(id = "n2", trackingId = "GT-002", isRead = true)
+        NotificationItem(id = "n2", trackingId = "GT-002", isRead = false),
+        NotificationItem(id = "n3", trackingId = "GT-003", isRead = false)
     )
 
-    override fun getNotifications(page: Int, pageSize: Int): Flow<Resource<List<NotificationItem>>> = flow {
+    private val _notificationsState = MutableStateFlow<Resource<List<NotificationItem>>>(Resource.Success(sampleNotifications))
+    override val notificationsState: StateFlow<Resource<List<NotificationItem>>> = _notificationsState.asStateFlow()
+
+    private val _unreadCount = MutableStateFlow(3)
+    override val unreadCount: StateFlow<Int> = _unreadCount.asStateFlow()
+
+    override fun refresh(source: String): Flow<Resource<List<NotificationItem>>> = flow {
         emit(Resource.Loading)
+        _notificationsState.value = Resource.Success(sampleNotifications)
+        _unreadCount.value = sampleNotifications.count { !it.isRead }
         emit(Resource.Success(sampleNotifications))
     }
 
-    override fun getUnreadCount(): Flow<Resource<Int>> = flow {
+    override fun fetchUnreadCount(source: String): Flow<Resource<Int>> = flow {
         emit(Resource.Loading)
-        emit(Resource.Success(sampleNotifications.count { !it.isRead }))
+        val count = sampleNotifications.count { !it.isRead }
+        _unreadCount.value = count
+        emit(Resource.Success(count))
     }
 
     override fun markRead(id: String): Flow<Resource<Unit>> = flow {
         emit(Resource.Loading)
-        val index = sampleNotifications.indexOfFirst { it.id == id }
-        if (index != -1) {
-            sampleNotifications[index] = sampleNotifications[index].copy(isRead = true)
+        val previousList = (_notificationsState.value as? Resource.Success)?.data.orEmpty()
+        val updatedList = previousList.map { if (it.id == id) it.copy(isRead = true) else it }
+        _notificationsState.value = Resource.Success(updatedList)
+        _unreadCount.value = updatedList.count { !it.isRead }
+
+        if (shouldFailMarkRead) {
+            _notificationsState.value = Resource.Success(previousList)
+            _unreadCount.value = previousList.count { !it.isRead }
+            emit(Resource.Error("Mark read failed"))
+        } else {
+            val idx = sampleNotifications.indexOfFirst { it.id == id }
+            if (idx != -1) sampleNotifications[idx] = sampleNotifications[idx].copy(isRead = true)
+            emit(Resource.Success(Unit))
         }
-        emit(Resource.Success(Unit))
     }
 
     override fun markAllRead(): Flow<Resource<Unit>> = flow {
@@ -109,10 +170,16 @@ class FakeNotificationRepository : NotificationRepository {
         for (i in sampleNotifications.indices) {
             sampleNotifications[i] = sampleNotifications[i].copy(isRead = true)
         }
+        _notificationsState.value = Resource.Success(sampleNotifications)
+        _unreadCount.value = 0
         emit(Resource.Success(Unit))
     }
 
     override fun subscribeRealtimeNotifications(userId: String): Flow<NotificationItem> = flow {
-        // No-op for unit test
+    }
+
+    override fun clearState() {
+        _unreadCount.value = 0
+        _notificationsState.value = Resource.Success(emptyList())
     }
 }

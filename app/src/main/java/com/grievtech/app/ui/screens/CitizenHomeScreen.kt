@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,6 +17,7 @@ import coil.compose.AsyncImage
 import com.grievtech.app.R
 import com.grievtech.app.data.model.*
 import com.grievtech.app.ui.components.*
+import com.grievtech.app.ui.notifications.NotificationViewModel
 import com.grievtech.app.util.NotificationTextBuilder
 import com.grievtech.app.util.Resource
 import com.grievtech.app.util.labelResource
@@ -29,40 +31,63 @@ fun CitizenHomeScreen(
     onComplaintClick: (String) -> Unit,
     onFeedbackClick: () -> Unit = {},
     onNotificationClick: () -> Unit = {},
-    unreadCount: Int = 0,
+    onChatClick: () -> Unit = {},
     modifier: Modifier = Modifier,
-    viewModel: ComplaintReadViewModel = hiltViewModel()
+    viewModel: ComplaintReadViewModel = hiltViewModel(),
+    notificationViewModel: NotificationViewModel = hiltViewModel()
 ) {
     val state by viewModel.list.collectAsState()
+    val unreadCount by notificationViewModel.unreadCount.collectAsState()
+
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf("") }
-    LaunchedEffect(Unit) { viewModel.refresh() }
+
+    LaunchedEffect(Unit) {
+        viewModel.refresh()
+        notificationViewModel.refresh("citizen_home_launched")
+    }
+
     val rows = (state as? Resource.Success)?.data.orEmpty()
-    Scaffold(modifier = modifier, topBar = {
-        GrievTopBar(
-            title = stringResource(R.string.p5_dashboard),
-            subtitle = userProfile?.fullName.orEmpty(),
-            actions = {
-                BadgedBox(
-                    badge = {
-                        if (unreadCount > 0) {
-                            Badge {
-                                Text(NotificationTextBuilder.formatBadgeCount(unreadCount))
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            GrievTopBar(
+                title = stringResource(R.string.p5_dashboard),
+                subtitle = userProfile?.fullName.orEmpty(),
+                actions = {
+                    BadgedBox(
+                        badge = {
+                            if (unreadCount > 0) {
+                                Badge {
+                                    Text(NotificationTextBuilder.formatBadgeCount(unreadCount))
+                                }
                             }
                         }
+                    ) {
+                        IconButton(onClick = onNotificationClick) {
+                            Icon(
+                                imageVector = Icons.Default.Notifications,
+                                contentDescription = "Notifications"
+                            )
+                        }
                     }
-                ) {
-                    IconButton(onClick = onNotificationClick) {
-                        Icon(
-                            imageVector = Icons.Default.Notifications,
-                            contentDescription = "Notifications"
-                        )
-                    }
+                    TextButton(onClick = onLogoutClick) { Text(stringResource(R.string.p5_logout)) }
                 }
-                TextButton(onClick = onLogoutClick) { Text(stringResource(R.string.p5_logout)) }
+            )
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = onChatClick,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Chat,
+                    contentDescription = "Help Assistant"
+                )
             }
-        )
-    }) { padding ->
+        }
+    ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {
