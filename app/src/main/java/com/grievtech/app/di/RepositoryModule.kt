@@ -10,6 +10,8 @@ import com.grievtech.app.data.repository.ComplaintRepository
 import com.grievtech.app.data.repository.ComplaintRepositoryImpl
 import com.grievtech.app.data.repository.FeedbackRepository
 import com.grievtech.app.data.repository.FeedbackRepositoryImpl
+import com.grievtech.app.data.repository.NotificationRepository
+import com.grievtech.app.data.repository.NotificationRepositoryImpl
 import com.grievtech.app.data.repository.ProfileRepository
 import com.grievtech.app.data.repository.ProfileRepositoryImpl
 import dagger.Binds
@@ -57,4 +59,10 @@ abstract class RepositoryModule {
     abstract fun bindFeedbackRepository(
         impl: FeedbackRepositoryImpl
     ): FeedbackRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindNotificationRepository(
+        impl: NotificationRepositoryImpl
+    ): NotificationRepository
 }

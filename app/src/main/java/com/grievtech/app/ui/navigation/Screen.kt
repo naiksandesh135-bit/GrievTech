@@ -23,4 +23,5 @@ sealed class Screen(val route: String) {
     object AdminMap : Screen("admin_map")
     object Feedback : Screen("feedback")
     object AdminFeedback : Screen("admin_feedback")
+    object Notifications : Screen("notifications")
 }

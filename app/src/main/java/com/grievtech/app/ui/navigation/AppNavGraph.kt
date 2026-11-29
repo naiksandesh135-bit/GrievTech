@@ -1,6 +1,10 @@
 package com.grievtech.app.ui.navigation
 
+import android.Manifest
+import android.os.Build
 import android.util.Log
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
@@ -22,6 +26,7 @@ import com.grievtech.app.data.model.UserRole
 import com.grievtech.app.ui.admin.AdminViewModel
 import com.grievtech.app.ui.admin.AnalyticsViewModel
 import com.grievtech.app.ui.auth.AuthViewModel
+import com.grievtech.app.ui.notifications.NotificationViewModel
 import com.grievtech.app.ui.screens.AdminAnalyticsScreen
 import com.grievtech.app.ui.screens.AdminComplaintDetailScreen
 import com.grievtech.app.ui.screens.AdminFeedbackScreen
@@ -32,6 +37,7 @@ import com.grievtech.app.ui.screens.ComplaintDetailScreen
 import com.grievtech.app.ui.screens.FeedbackScreen
 import com.grievtech.app.ui.screens.LandingScreen
 import com.grievtech.app.ui.screens.LoginScreen
+import com.grievtech.app.ui.screens.NotificationsScreen
 import com.grievtech.app.ui.screens.OnboardingScreen
 import com.grievtech.app.ui.screens.RegisterScreen
 import com.grievtech.app.ui.screens.SplashScreen
@@ -198,6 +204,19 @@ fun AppNavGraph(
         }
 
         composable(Screen.CitizenHome.route) {
+            val notificationViewModel: NotificationViewModel = hiltViewModel()
+            val unreadCount by notificationViewModel.unreadCount.collectAsState()
+
+            val permissionLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.RequestPermission()
+            ) { _ -> }
+
+            LaunchedEffect(Unit) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+
             when (authState) {
                 is AuthState.Admin -> {
                     LaunchedEffect(authState) {
@@ -221,7 +240,9 @@ fun AppNavGraph(
                             navController.navigate(Screen.TrackEntry.route)
                         },
                         onComplaintClick = { id -> navController.navigate(Screen.ComplaintDetail.createRoute(id)) },
-                        onFeedbackClick = { navController.navigate(Screen.Feedback.route) }
+                        onFeedbackClick = { navController.navigate(Screen.Feedback.route) },
+                        onNotificationClick = { navController.navigate(Screen.Notifications.route) },
+                        unreadCount = unreadCount
                     )
                 }
                 else -> {
@@ -238,7 +259,9 @@ fun AppNavGraph(
                             navController.navigate(Screen.TrackEntry.route)
                         },
                         onComplaintClick = { id -> navController.navigate(Screen.ComplaintDetail.createRoute(id)) },
-                        onFeedbackClick = { navController.navigate(Screen.Feedback.route) }
+                        onFeedbackClick = { navController.navigate(Screen.Feedback.route) },
+                        onNotificationClick = { navController.navigate(Screen.Notifications.route) },
+                        unreadCount = unreadCount
                     )
                 }
             }
@@ -385,6 +408,15 @@ fun AppNavGraph(
         composable(Screen.AdminFeedback.route) {
             AdminFeedbackScreen(
                 onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.Notifications.route) {
+            NotificationsScreen(
+                onBackClick = { navController.popBackStack() },
+                onNavigateToTrack = { trackingId ->
+                    navController.navigate(Screen.TrackComplaint.createRoute(trackingId))
+                }
             )
         }
     }
