@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
+import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +20,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
@@ -93,10 +98,15 @@ fun AdminMapScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
 
     var selectedPoint by remember { mutableStateOf<MapPoint?>(null) }
+    var hasCameraFitted by remember { mutableStateOf(false) }
 
     val greenColor = Color(0xFF4ADE80)
     val orangeColor = Color(0xFFF5B84A)
     val redColor = Color(0xFFFF6B6B)
+
+    LaunchedEffect(mapPoints) {
+        Log.d("AdminDiag", "fullmap points received=${mapPoints.size}")
+    }
 
     BackHandler(enabled = selectedPoint != null) {
         selectedPoint = null
@@ -134,7 +144,9 @@ fun AdminMapScreen(
                 }
             }
 
-            fun updateClusters() {
+            fun updateMapClusters() {
+                if (mapView.width <= 0 || mapView.height <= 0) return
+
                 mapView.overlays.clear()
                 if (mapPoints.isEmpty()) {
                     mapView.invalidate()
@@ -143,12 +155,13 @@ fun AdminMapScreen(
 
                 val clusters = ClusterEngine.clusterPoints(
                     points = mapPoints,
-                    cellSizePx = 90.0
+                    cellSizePx = 80.0
                 ) { lat, lng ->
                     val point = mapView.projection.toPixels(GeoPoint(lat, lng), null)
                     Pair(point.x.toDouble(), point.y.toDouble())
                 }
 
+                var markersCount = 0
                 for (cluster in clusters) {
                     val colorArgb = when (cluster.zoneColorType) {
                         ZoneColorType.GREEN -> greenColor.toArgb()
@@ -172,23 +185,44 @@ fun AdminMapScreen(
                         }
                     }
                     mapView.overlays.add(marker)
+                    markersCount++
                 }
+                Log.d("AdminDiag", "fullmap clusters=${clusters.size} markers added=$markersCount")
                 mapView.invalidate()
             }
 
-            LaunchedEffect(mapPoints) {
-                updateClusters()
-                if (mapPoints.isNotEmpty()) {
-                    try {
-                        val minLat = mapPoints.minOf { it.lat }
-                        val maxLat = mapPoints.maxOf { it.lat }
-                        val minLng = mapPoints.minOf { it.lng }
-                        val maxLng = mapPoints.maxOf { it.lng }
+            fun fitMapBounds() {
+                if (mapPoints.isEmpty() || mapView.width <= 0 || mapView.height <= 0) return
+
+                try {
+                    val minLat = mapPoints.minOf { it.lat }
+                    val maxLat = mapPoints.maxOf { it.lat }
+                    val minLng = mapPoints.minOf { it.lng }
+                    val maxLng = mapPoints.maxOf { it.lng }
+                    val latDiff = Math.abs(maxLat - minLat)
+                    val lngDiff = Math.abs(maxLng - minLng)
+
+                    if (mapPoints.size == 1 || (latDiff < 0.0001 && lngDiff < 0.0001)) {
+                        val center = GeoPoint(mapPoints.first().lat, mapPoints.first().lng)
+                        mapView.controller.setZoom(16.0)
+                        mapView.controller.setCenter(center)
+                        Log.d("AdminDiag", "fullmap camera: zoom=16.0 center=${center.latitude},${center.longitude}")
+                    } else {
                         val box = BoundingBox(maxLat, maxLng, minLat, minLng)
-                        mapView.zoomToBoundingBox(box, true, 48)
-                    } catch (e: Exception) {
-                        mapView.controller.setCenter(GeoPoint(mapPoints.first().lat, mapPoints.first().lng))
-                        mapView.controller.setZoom(14.0)
+                        mapView.zoomToBoundingBox(box, false, 64, 16.0, 0)
+                        Log.d("AdminDiag", "fullmap camera: zoom=${mapView.zoomLevelDouble} center=${mapView.mapCenter.latitude},${mapView.mapCenter.longitude} bbox=$box")
+                    }
+                } catch (e: Exception) {
+                    Log.e("AdminDiag", "fullmap camera fit error: ${e.message}")
+                }
+            }
+
+            LaunchedEffect(mapPoints) {
+                mapView.post {
+                    updateMapClusters()
+                    if (!hasCameraFitted && mapPoints.isNotEmpty()) {
+                        fitMapBounds()
+                        hasCameraFitted = true
                     }
                 }
             }
@@ -196,12 +230,12 @@ fun AdminMapScreen(
             DisposableEffect(lifecycleOwner) {
                 val listener = object : MapListener {
                     override fun onScroll(event: ScrollEvent?): Boolean {
-                        updateClusters()
+                        updateMapClusters()
                         return false
                     }
 
                     override fun onZoom(event: ZoomEvent?): Boolean {
-                        updateClusters()
+                        updateMapClusters()
                         return false
                     }
                 }
@@ -216,6 +250,7 @@ fun AdminMapScreen(
                     }
                 }
                 lifecycleOwner.lifecycle.addObserver(observer)
+
                 onDispose {
                     lifecycleOwner.lifecycle.removeObserver(observer)
                     mapView.removeMapListener(listener)
@@ -224,10 +259,29 @@ fun AdminMapScreen(
             }
 
             AndroidView(
-                factory = { mapView },
+                factory = {
+                    mapView.post {
+                        updateMapClusters()
+                        if (!hasCameraFitted && mapPoints.isNotEmpty()) {
+                            fitMapBounds()
+                            hasCameraFitted = true
+                        }
+                    }
+                    mapView
+                },
+                update = { view ->
+                    view.post {
+                        updateMapClusters()
+                        if (!hasCameraFitted && mapPoints.isNotEmpty()) {
+                            fitMapBounds()
+                            hasCameraFitted = true
+                        }
+                    }
+                },
                 modifier = Modifier.fillMaxSize()
             )
 
+            // Zone Legend Bar
             Surface(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -245,6 +299,25 @@ fun AdminMapScreen(
                     MapZoneChip(color = orangeColor, label = "Orange (5-9)")
                     MapZoneChip(color = redColor, label = "Red (10+)")
                 }
+            }
+
+            // Recenter FAB
+            FloatingActionButton(
+                onClick = {
+                    mapView.post {
+                        fitMapBounds()
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = Spacing.lg, bottom = 80.dp),
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            ) {
+                Icon(
+                    imageVector = Icons.Default.MyLocation,
+                    contentDescription = "Recenter Map"
+                )
             }
         }
 

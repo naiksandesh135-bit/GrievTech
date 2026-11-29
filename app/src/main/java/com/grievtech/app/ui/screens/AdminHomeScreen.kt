@@ -102,6 +102,7 @@ import com.grievtech.app.util.DateFormatter
 import com.grievtech.app.util.LanguageManager
 import com.grievtech.app.util.Resource
 import com.grievtech.app.util.labelResource
+import androidx.compose.material.icons.filled.Star
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -112,6 +113,7 @@ fun AdminHomeScreen(
     onNavigateToAnalytics: () -> Unit,
     onComplaintClick: (String) -> Unit,
     onBackClick: () -> Unit,
+    onNavigateToFeedback: (() -> Unit)? = null,
     languageManager: LanguageManager? = null,
     modifier: Modifier = Modifier,
     viewModel: AdminViewModel = hiltViewModel()
@@ -203,6 +205,15 @@ fun AdminHomeScreen(
                                 onClick = {
                                     isOverflowMenuOpen = false
                                     viewModel.refreshAll()
+                                }
+                            )
+
+                            DropdownMenuItem(
+                                text = { Text("Citizen Feedback") },
+                                leadingIcon = { Icon(Icons.Default.Star, contentDescription = null) },
+                                onClick = {
+                                    isOverflowMenuOpen = false
+                                    onNavigateToFeedback?.invoke()
                                 }
                             )
 

@@ -24,10 +24,12 @@ import com.grievtech.app.ui.admin.AnalyticsViewModel
 import com.grievtech.app.ui.auth.AuthViewModel
 import com.grievtech.app.ui.screens.AdminAnalyticsScreen
 import com.grievtech.app.ui.screens.AdminComplaintDetailScreen
+import com.grievtech.app.ui.screens.AdminFeedbackScreen
 import com.grievtech.app.ui.screens.AdminHomeScreen
 import com.grievtech.app.ui.screens.AdminMapScreen
 import com.grievtech.app.ui.screens.CitizenHomeScreen
 import com.grievtech.app.ui.screens.ComplaintDetailScreen
+import com.grievtech.app.ui.screens.FeedbackScreen
 import com.grievtech.app.ui.screens.LandingScreen
 import com.grievtech.app.ui.screens.LoginScreen
 import com.grievtech.app.ui.screens.OnboardingScreen
@@ -218,7 +220,8 @@ fun AppNavGraph(
                         onTrackComplaintsClick = {
                             navController.navigate(Screen.TrackEntry.route)
                         },
-                        onComplaintClick = { id -> navController.navigate(Screen.ComplaintDetail.createRoute(id)) }
+                        onComplaintClick = { id -> navController.navigate(Screen.ComplaintDetail.createRoute(id)) },
+                        onFeedbackClick = { navController.navigate(Screen.Feedback.route) }
                     )
                 }
                 else -> {
@@ -234,7 +237,8 @@ fun AppNavGraph(
                         onTrackComplaintsClick = {
                             navController.navigate(Screen.TrackEntry.route)
                         },
-                        onComplaintClick = { id -> navController.navigate(Screen.ComplaintDetail.createRoute(id)) }
+                        onComplaintClick = { id -> navController.navigate(Screen.ComplaintDetail.createRoute(id)) },
+                        onFeedbackClick = { navController.navigate(Screen.Feedback.route) }
                     )
                 }
             }
@@ -309,6 +313,9 @@ fun AppNavGraph(
                             navController.navigate(Screen.AdminComplaintDetail.createRoute(id))
                         },
                         onBackClick = { navController.navigateUp() },
+                        onNavigateToFeedback = {
+                            navController.navigate(Screen.AdminFeedback.route)
+                        },
                         languageManager = languageManager
                     )
                 }
@@ -329,6 +336,9 @@ fun AppNavGraph(
                             navController.navigate(Screen.AdminComplaintDetail.createRoute(id))
                         },
                         onBackClick = { navController.navigateUp() },
+                        onNavigateToFeedback = {
+                            navController.navigate(Screen.AdminFeedback.route)
+                        },
                         languageManager = languageManager
                     )
                 }
@@ -363,6 +373,18 @@ fun AppNavGraph(
                 viewModel = analyticsViewModel,
                 onBackClick = { navController.popBackStack() },
                 onComplaintClick = { id -> navController.navigate(Screen.AdminComplaintDetail.createRoute(id)) }
+            )
+        }
+
+        composable(Screen.Feedback.route) {
+            FeedbackScreen(
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+
+        composable(Screen.AdminFeedback.route) {
+            AdminFeedbackScreen(
+                onBackClick = { navController.popBackStack() }
             )
         }
     }

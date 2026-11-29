@@ -18,10 +18,16 @@ import com.grievtech.app.util.Resource
 import com.grievtech.app.util.labelResource
 
 @Composable
-fun CitizenHomeScreen(userProfile: Profile?, onLogoutClick: () -> Unit,
-    onSubmitComplaintClick: () -> Unit, onTrackComplaintsClick: () -> Unit,
-    onComplaintClick: (String) -> Unit, modifier: Modifier = Modifier,
-    viewModel: ComplaintReadViewModel = hiltViewModel()) {
+fun CitizenHomeScreen(
+    userProfile: Profile?,
+    onLogoutClick: () -> Unit,
+    onSubmitComplaintClick: () -> Unit,
+    onTrackComplaintsClick: () -> Unit,
+    onComplaintClick: (String) -> Unit,
+    onFeedbackClick: () -> Unit = {},
+    modifier: Modifier = Modifier,
+    viewModel: ComplaintReadViewModel = hiltViewModel()
+) {
     val state by viewModel.list.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf("") }
@@ -79,6 +85,27 @@ fun CitizenHomeScreen(userProfile: Profile?, onLogoutClick: () -> Unit,
                                 if (complaint.duplicateOf != null || complaint.reportCount > 1) Text(stringResource(R.string.p6_grouped, complaint.reportCount))
                                 if (complaint.mediaType == MediaType.IMAGE && complaint.mediaUrl != null) AsyncImage(model = complaint.mediaUrl, contentDescription = stringResource(R.string.p5_evidence), modifier = Modifier.fillMaxWidth().height(120.dp))
                             }
+                        }
+                    }
+                }
+            }
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onFeedbackClick,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Rate Our System", style = MaterialTheme.typography.titleMedium)
+                            Text("Help us improve municipal services with your feedback.", style = MaterialTheme.typography.bodySmall)
+                        }
+                        Button(onClick = onFeedbackClick) {
+                            Text("Feedback")
                         }
                     }
                 }
