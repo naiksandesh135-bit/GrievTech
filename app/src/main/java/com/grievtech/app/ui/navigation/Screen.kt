@@ -16,5 +16,8 @@ sealed class Screen(val route: String) {
         fun createRoute(complaintId: String) = "complaint_detail/$complaintId"
     }
     object AdminHome : Screen("admin_home")
+    object AdminComplaintDetail : Screen("admin_complaint_detail/{complaintId}") {
+        fun createRoute(complaintId: String) = "admin_complaint_detail/$complaintId"
+    }
     object AdminAnalytics : Screen("admin_analytics")
 }

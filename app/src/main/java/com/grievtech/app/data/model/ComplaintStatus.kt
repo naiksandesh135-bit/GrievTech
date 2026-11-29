@@ -18,5 +18,7 @@ enum class ComplaintStatus(val value: String, val label: String) {
     RESOLVED("Resolved", "Resolved"),
 
     @SerialName("Closed")
-    CLOSED("Closed", "Closed")
+    CLOSED("Closed", "Closed");
+
+    val dbValue: String get() = value
 }

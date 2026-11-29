@@ -1,5 +1,7 @@
 package com.grievtech.app.di
 
+import com.grievtech.app.data.repository.AdminRepository
+import com.grievtech.app.data.repository.AdminRepositoryImpl
 import com.grievtech.app.data.repository.AuthRepository
 import com.grievtech.app.data.repository.AuthRepositoryImpl
 import com.grievtech.app.data.repository.ComplaintRepository
@@ -35,6 +37,12 @@ abstract class RepositoryModule {
     abstract fun bindComplaintRepository(
         impl: ComplaintRepositoryImpl
     ): ComplaintRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAdminRepository(
+        impl: AdminRepositoryImpl
+    ): AdminRepository
 
     @Binds
     @Singleton

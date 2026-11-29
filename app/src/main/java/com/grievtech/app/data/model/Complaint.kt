@@ -4,6 +4,12 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
+data class SubmitterProfile(
+    @SerialName("full_name") val fullName: String? = null,
+    @SerialName("phone") val phone: String? = null
+)
+
+@Serializable
 data class Complaint(
     @SerialName("id") val id: String = "",
     @SerialName("tracking_id") val trackingId: String = "",
@@ -24,5 +30,6 @@ data class Complaint(
     @SerialName("report_count") val reportCount: Int = 1,
     @SerialName("created_at") val createdAt: String? = null,
     @SerialName("updated_at") val updatedAt: String? = null,
-    @SerialName("resolved_at") val resolvedAt: String? = null
+    @SerialName("resolved_at") val resolvedAt: String? = null,
+    @SerialName("profiles") val profiles: SubmitterProfile? = null
 )

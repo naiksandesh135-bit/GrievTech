@@ -18,6 +18,7 @@ import androidx.navigation.navArgument
 import com.grievtech.app.data.model.UserRole
 import com.grievtech.app.ui.auth.AuthViewModel
 import com.grievtech.app.ui.screens.AdminAnalyticsScreen
+import com.grievtech.app.ui.screens.AdminComplaintDetailScreen
 import com.grievtech.app.ui.screens.AdminHomeScreen
 import com.grievtech.app.ui.screens.CitizenHomeScreen
 import com.grievtech.app.ui.screens.ComplaintDetailScreen
@@ -277,7 +278,11 @@ fun AppNavGraph(
                         onNavigateToAnalytics = {
                             navController.navigate(Screen.AdminAnalytics.route)
                         },
-                        onBackClick = { navController.navigateUp() }
+                        onComplaintClick = { id ->
+                            navController.navigate(Screen.AdminComplaintDetail.createRoute(id))
+                        },
+                        onBackClick = { navController.navigateUp() },
+                        languageManager = languageManager
                     )
                 }
                 is AuthState.Loading -> {
@@ -289,6 +294,17 @@ fun AppNavGraph(
                     }
                 }
             }
+        }
+
+        composable(
+            route = Screen.AdminComplaintDetail.route,
+            arguments = listOf(navArgument("complaintId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val complaintId = backStackEntry.arguments?.getString("complaintId") ?: ""
+            AdminComplaintDetailScreen(
+                complaintId = complaintId,
+                onBackClick = { navController.navigateUp() }
+            )
         }
 
         composable(Screen.AdminAnalytics.route) {
