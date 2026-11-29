@@ -19,10 +19,13 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.grievtech.app.data.model.UserRole
+import com.grievtech.app.ui.admin.AdminViewModel
+import com.grievtech.app.ui.admin.AnalyticsViewModel
 import com.grievtech.app.ui.auth.AuthViewModel
 import com.grievtech.app.ui.screens.AdminAnalyticsScreen
 import com.grievtech.app.ui.screens.AdminComplaintDetailScreen
 import com.grievtech.app.ui.screens.AdminHomeScreen
+import com.grievtech.app.ui.screens.AdminMapScreen
 import com.grievtech.app.ui.screens.CitizenHomeScreen
 import com.grievtech.app.ui.screens.ComplaintDetailScreen
 import com.grievtech.app.ui.screens.LandingScreen
@@ -278,7 +281,8 @@ fun AppNavGraph(
             )
         }
 
-        composable(Screen.AdminHome.route) {
+        composable(Screen.AdminHome.route) { backStackEntry ->
+            val adminViewModel: AdminViewModel = hiltViewModel(backStackEntry)
             when (authState) {
                 is AuthState.Citizen -> {
                     LaunchedEffect(authState) {
@@ -292,11 +296,14 @@ fun AppNavGraph(
                     val profile = (authState as AuthState.Admin).profile
                     AdminHomeScreen(
                         userProfile = profile,
+                        viewModel = adminViewModel,
                         onLogoutClick = {
                             sessionViewModel.signOut()
                         },
                         onNavigateToAnalytics = {
-                            navController.navigate(Screen.AdminAnalytics.route)
+                            navController.navigate(Screen.AdminAnalytics.route) {
+                                launchSingleTop = true
+                            }
                         },
                         onComplaintClick = { id ->
                             navController.navigate(Screen.AdminComplaintDetail.createRoute(id))
@@ -309,11 +316,14 @@ fun AppNavGraph(
                     val profile = (authState as? AuthState.Admin)?.profile
                     AdminHomeScreen(
                         userProfile = profile,
+                        viewModel = adminViewModel,
                         onLogoutClick = {
                             sessionViewModel.signOut()
                         },
                         onNavigateToAnalytics = {
-                            navController.navigate(Screen.AdminAnalytics.route)
+                            navController.navigate(Screen.AdminAnalytics.route) {
+                                launchSingleTop = true
+                            }
                         },
                         onComplaintClick = { id ->
                             navController.navigate(Screen.AdminComplaintDetail.createRoute(id))
@@ -336,9 +346,23 @@ fun AppNavGraph(
             )
         }
 
-        composable(Screen.AdminAnalytics.route) {
+        composable(Screen.AdminAnalytics.route) { backStackEntry ->
+            val analyticsViewModel: AnalyticsViewModel = hiltViewModel(backStackEntry)
             AdminAnalyticsScreen(
-                onBackClick = { navController.navigateUp() }
+                viewModel = analyticsViewModel,
+                languageManager = languageManager,
+                onBackClick = { navController.popBackStack() },
+                onOpenFullMapClick = { navController.navigate(Screen.AdminMap.route) { launchSingleTop = true } },
+                onComplaintClick = { id -> navController.navigate(Screen.AdminComplaintDetail.createRoute(id)) }
+            )
+        }
+
+        composable(Screen.AdminMap.route) { backStackEntry ->
+            val analyticsViewModel: AnalyticsViewModel = hiltViewModel(backStackEntry)
+            AdminMapScreen(
+                viewModel = analyticsViewModel,
+                onBackClick = { navController.popBackStack() },
+                onComplaintClick = { id -> navController.navigate(Screen.AdminComplaintDetail.createRoute(id)) }
             )
         }
     }
