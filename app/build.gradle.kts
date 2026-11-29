@@ -116,6 +116,9 @@ dependencies {
     // Charts
     implementation(libs.mpandroidchart)
 
+    // OpenStreetMap (osmdroid)
+    implementation("org.osmdroid:osmdroid-android:6.1.20")
+
     // Testing & Debug
     testImplementation(libs.junit)
     testImplementation("org.mockito:mockito-core:5.11.0")

@@ -5,9 +5,6 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -36,12 +33,15 @@ import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -73,7 +73,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.grievtech.app.R
 import com.grievtech.app.data.model.AdminStats
@@ -127,6 +126,8 @@ fun AdminHomeScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
 
+    var isOverflowMenuOpen by remember { mutableStateOf(false) }
+
     // BackHandler: Double-tap back within 2s finishes activity, NEVER navigates to Login!
     var lastBackPressTime by remember { mutableStateOf(0L) }
     BackHandler {
@@ -141,31 +142,26 @@ fun AdminHomeScreen(
         }
     }
 
-    // SAF Document Creator Launcher for CSV Export
-    val csvExportLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("text/csv")
-    ) { uri ->
-        if (uri != null) {
-            viewModel.exportCsvToUri(context, uri)
-        }
-    }
-
     LaunchedEffect(exportResult) {
         when (val res = exportResult) {
             is Resource.Success -> {
                 val data = res.data
+                val sizeKb = (data.sizeBytes / 1024L).coerceAtLeast(1L)
                 val snackbarRes = snackbarHostState.showSnackbar(
-                    message = "Exported ${data.rowCount} complaints (${data.sizeBytes} bytes)",
-                    actionLabel = "Share",
+                    message = "Exported ${data.rowCount} complaints (${sizeKb} KB)",
+                    actionLabel = "Open",
                     duration = SnackbarDuration.Long
                 )
                 if (snackbarRes == SnackbarResult.ActionPerformed) {
-                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/csv"
-                        putExtra(Intent.EXTRA_STREAM, data.uri)
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    runCatching {
+                        val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(data.uri, "text/csv")
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        context.startActivity(Intent.createChooser(viewIntent, "Open CSV"))
+                    }.onFailure {
+                        Toast.makeText(context, "No app available to open CSV files.", Toast.LENGTH_SHORT).show()
                     }
-                    context.startActivity(Intent.createChooser(shareIntent, "Share CSV Export"))
                 }
                 viewModel.clearExportResult()
             }
@@ -179,26 +175,46 @@ fun AdminHomeScreen(
 
     Scaffold(
         topBar = {
+            val adminName = userProfile?.fullName?.takeIf { it.isNotBlank() }?.let { "Admin: $it" } ?: "Administrator"
             GrievTopBar(
                 title = "Admin Dashboard",
-                subtitle = userProfile?.let { "Administrator: ${it.fullName}" } ?: "Municipal Grievance Management",
+                subtitle = adminName,
                 actions = {
-                    IconButton(onClick = viewModel::refreshAll) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = "Refresh",
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
                     if (languageManager != null) {
                         LanguageSelector(languageManager = languageManager)
                     }
-                    IconButton(onClick = onLogoutClick) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                            contentDescription = "Logout",
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
+
+                    Box {
+                        IconButton(onClick = { isOverflowMenuOpen = true }) {
+                            Icon(
+                                imageVector = Icons.Default.MoreVert,
+                                contentDescription = "More Options",
+                                tint = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+
+                        DropdownMenu(
+                            expanded = isOverflowMenuOpen,
+                            onDismissRequest = { isOverflowMenuOpen = false }
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Refresh Data") },
+                                leadingIcon = { Icon(Icons.Default.Refresh, contentDescription = null) },
+                                onClick = {
+                                    isOverflowMenuOpen = false
+                                    viewModel.refreshAll()
+                                }
+                            )
+
+                            DropdownMenuItem(
+                                text = { Text("Log Out") },
+                                leadingIcon = { Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null) },
+                                onClick = {
+                                    isOverflowMenuOpen = false
+                                    onLogoutClick()
+                                }
+                            )
+                        }
                     }
                 }
             )
@@ -254,7 +270,7 @@ fun AdminHomeScreen(
                     is Resource.Success -> {
                         val stats = result.data
                         Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                            // Row 1: Primary Stats (Equal Widths)
+                            // Row 1: Primary Stats (112dp min height)
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
@@ -263,12 +279,14 @@ fun AdminHomeScreen(
                                     title = "Total",
                                     value = "${stats.total}",
                                     icon = Icons.Default.Assignment,
+                                    minHeight = 112.dp,
                                     modifier = Modifier.weight(1f)
                                 )
                                 StatCard(
                                     title = "Emergency",
                                     value = "${stats.emergencyOpen}",
                                     icon = Icons.Default.Warning,
+                                    minHeight = 112.dp,
                                     iconTint = MaterialTheme.colorScheme.error,
                                     containerColor = if (stats.emergencyOpen > 0) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surface,
                                     modifier = Modifier
@@ -279,12 +297,13 @@ fun AdminHomeScreen(
                                     title = "Resolved",
                                     value = "${stats.resolved}",
                                     icon = Icons.Default.CheckCircle,
+                                    minHeight = 112.dp,
                                     iconTint = Color(0xFF4ADE80),
                                     modifier = Modifier.weight(1f)
                                 )
                             }
 
-                            // Row 2: Secondary Status Stats (Equal Widths)
+                            // Row 2: Secondary Status Stats (92dp min height)
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
@@ -293,12 +312,14 @@ fun AdminHomeScreen(
                                     title = "Submitted",
                                     value = "${stats.submitted}",
                                     icon = Icons.Default.Assignment,
+                                    minHeight = 92.dp,
                                     modifier = Modifier.weight(1f)
                                 )
                                 StatCard(
                                     title = "Assigned",
                                     value = "${stats.assigned}",
                                     icon = Icons.Default.Assignment,
+                                    minHeight = 92.dp,
                                     iconTint = MaterialTheme.colorScheme.tertiary,
                                     modifier = Modifier.weight(1f)
                                 )
@@ -306,6 +327,7 @@ fun AdminHomeScreen(
                                     title = "In Progress",
                                     value = "${stats.inProgress}",
                                     icon = Icons.Default.Assignment,
+                                    minHeight = 92.dp,
                                     iconTint = MaterialTheme.colorScheme.secondary,
                                     modifier = Modifier.weight(1f)
                                 )
@@ -330,10 +352,7 @@ fun AdminHomeScreen(
 
                     GrievButton(
                         text = exportProgress ?: "Export CSV",
-                        onClick = {
-                            val fileName = "grievtech_complaints_${System.currentTimeMillis()}.csv"
-                            csvExportLauncher.launch(fileName)
-                        },
+                        onClick = { viewModel.exportCsvDirect(context) },
                         enabled = exportProgress == null,
                         type = GrievButtonType.SECONDARY,
                         modifier = Modifier.weight(1f)

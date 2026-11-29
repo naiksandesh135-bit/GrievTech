@@ -1,15 +1,18 @@
 package com.grievtech.app.ui.navigation
 
+import android.util.Log
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -45,6 +48,28 @@ fun AppNavGraph(
     val authState by sessionViewModel.authState.collectAsState()
     val hasSeenOnboarding by languageManager.hasSeenOnboarding.collectAsState(initial = true)
 
+    // AdminDiag Navigation Audit
+    DisposableEffect(navController) {
+        val listener = NavController.OnDestinationChangedListener { _, destination, _ ->
+            val currentRoute = destination.route ?: "unknown"
+            Log.d("AdminDiag", "nav -> $currentRoute")
+        }
+        navController.addOnDestinationChangedListener(listener)
+        onDispose {
+            navController.removeOnDestinationChangedListener(listener)
+        }
+    }
+
+    // Explicit Logout Listener (Triggers navigation to Landing ONLY on user sign-out)
+    LaunchedEffect(Unit) {
+        sessionViewModel.signOutEvent.collect {
+            navController.navigate(Screen.Landing.route) {
+                popUpTo(0) { inclusive = true }
+                launchSingleTop = true
+            }
+        }
+    }
+
     NavHost(
         navController = navController,
         startDestination = Screen.Splash.route,
@@ -62,12 +87,14 @@ fun AppNavGraph(
                         when (state) {
                             is AuthState.Citizen -> {
                                 navController.navigate(Screen.CitizenHome.route) {
-                                    popUpTo(Screen.Splash.route) { inclusive = true }
+                                    popUpTo(navController.graph.id) { inclusive = true }
+                                    launchSingleTop = true
                                 }
                             }
                             is AuthState.Admin -> {
                                 navController.navigate(Screen.AdminHome.route) {
-                                    popUpTo(Screen.Splash.route) { inclusive = true }
+                                    popUpTo(navController.graph.id) { inclusive = true }
+                                    launchSingleTop = true
                                 }
                             }
                             is AuthState.Unauthenticated -> {
@@ -92,7 +119,8 @@ fun AppNavGraph(
                         else -> Screen.Landing.route
                     }
                     navController.navigate(destination) {
-                        popUpTo(Screen.Onboarding.route) { inclusive = true }
+                        popUpTo(navController.graph.id) { inclusive = true }
+                        launchSingleTop = true
                     }
                 }
             )
@@ -126,7 +154,8 @@ fun AppNavGraph(
                     sessionViewModel.fetchProfile()
                     val destination = if (userRole == UserRole.ADMIN) Screen.AdminHome.route else Screen.CitizenHome.route
                     navController.navigate(destination) {
-                        popUpTo(Screen.Landing.route) { inclusive = true }
+                        popUpTo(navController.graph.id) { inclusive = true }
+                        launchSingleTop = true
                     }
                 },
                 onNavigateToRegister = {
@@ -143,7 +172,8 @@ fun AppNavGraph(
                 onRegisterSuccess = {
                     sessionViewModel.fetchProfile()
                     navController.navigate(Screen.CitizenHome.route) {
-                        popUpTo(Screen.Landing.route) { inclusive = true }
+                        popUpTo(navController.graph.id) { inclusive = true }
+                        launchSingleTop = true
                     }
                 },
                 onNavigateToLogin = {
@@ -168,13 +198,7 @@ fun AppNavGraph(
                     LaunchedEffect(authState) {
                         navController.navigate(Screen.AdminHome.route) {
                             popUpTo(Screen.CitizenHome.route) { inclusive = true }
-                        }
-                    }
-                }
-                is AuthState.Unauthenticated -> {
-                    LaunchedEffect(authState) {
-                        navController.navigate(Screen.Landing.route) {
-                            popUpTo(0) { inclusive = true }
+                            launchSingleTop = true
                         }
                     }
                 }
@@ -184,9 +208,6 @@ fun AppNavGraph(
                         userProfile = profile,
                         onLogoutClick = {
                             sessionViewModel.signOut()
-                            navController.navigate(Screen.Landing.route) {
-                                popUpTo(0) { inclusive = true }
-                            }
                         },
                         onSubmitComplaintClick = {
                             navController.navigate(Screen.SubmitComplaint.route)
@@ -197,13 +218,21 @@ fun AppNavGraph(
                         onComplaintClick = { id -> navController.navigate(Screen.ComplaintDetail.createRoute(id)) }
                     )
                 }
-                is AuthState.Loading -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator()
-                    }
+                else -> {
+                    val profile = (authState as? AuthState.Citizen)?.profile
+                    CitizenHomeScreen(
+                        userProfile = profile,
+                        onLogoutClick = {
+                            sessionViewModel.signOut()
+                        },
+                        onSubmitComplaintClick = {
+                            navController.navigate(Screen.SubmitComplaint.route)
+                        },
+                        onTrackComplaintsClick = {
+                            navController.navigate(Screen.TrackEntry.route)
+                        },
+                        onComplaintClick = { id -> navController.navigate(Screen.ComplaintDetail.createRoute(id)) }
+                    )
                 }
             }
         }
@@ -255,13 +284,7 @@ fun AppNavGraph(
                     LaunchedEffect(authState) {
                         navController.navigate(Screen.CitizenHome.route) {
                             popUpTo(Screen.AdminHome.route) { inclusive = true }
-                        }
-                    }
-                }
-                is AuthState.Unauthenticated -> {
-                    LaunchedEffect(authState) {
-                        navController.navigate(Screen.Landing.route) {
-                            popUpTo(0) { inclusive = true }
+                            launchSingleTop = true
                         }
                     }
                 }
@@ -271,9 +294,6 @@ fun AppNavGraph(
                         userProfile = profile,
                         onLogoutClick = {
                             sessionViewModel.signOut()
-                            navController.navigate(Screen.Landing.route) {
-                                popUpTo(0) { inclusive = true }
-                            }
                         },
                         onNavigateToAnalytics = {
                             navController.navigate(Screen.AdminAnalytics.route)
@@ -285,13 +305,22 @@ fun AppNavGraph(
                         languageManager = languageManager
                     )
                 }
-                is AuthState.Loading -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator()
-                    }
+                else -> {
+                    val profile = (authState as? AuthState.Admin)?.profile
+                    AdminHomeScreen(
+                        userProfile = profile,
+                        onLogoutClick = {
+                            sessionViewModel.signOut()
+                        },
+                        onNavigateToAnalytics = {
+                            navController.navigate(Screen.AdminAnalytics.route)
+                        },
+                        onComplaintClick = { id ->
+                            navController.navigate(Screen.AdminComplaintDetail.createRoute(id))
+                        },
+                        onBackClick = { navController.navigateUp() },
+                        languageManager = languageManager
+                    )
                 }
             }
         }

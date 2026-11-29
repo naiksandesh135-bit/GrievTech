@@ -22,6 +22,7 @@ playServicesLocation = "21.3.0"
 playServicesMaps = "19.0.0"
 camerax = "1.4.1"
 mpAndroidChart = "v3.1.0"
+osmdroid = "6.1.20"
 
 [libraries]
 # AppCompat
@@ -89,6 +90,9 @@ androidx-camera-view = { group = "androidx.camera", name = "camera-view", versio
 
 # MPAndroidChart
 mpandroidchart = { group = "com.github.PhilJay", name = "MPAndroidChart", version.ref = "mpAndroidChart" }
+
+# OSMDroid
+osmdroid-android = { group = "org.osmdroid", name = "osmdroid-android", version.ref = "osmdroid" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
