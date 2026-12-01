@@ -18,16 +18,50 @@ data class Cluster(
             totalReports in 5..9 -> ZoneColorType.ORANGE
             else -> ZoneColorType.RED
         }
+
+    val hasEmergency: Boolean
+        get() = points.any { it.priority.equals("Emergency", ignoreCase = true) }
 }
 
 data class NormalizedCluster(
     val normX: Float,
     val normY: Float,
     val totalReports: Int,
-    val zoneColorType: ZoneColorType
+    val zoneColorType: ZoneColorType,
+    val hasEmergency: Boolean = false
 )
 
 object ClusterEngine {
+
+    fun clusterPointsByGeo(
+        points: List<MapPoint>,
+        cellSizeDegrees: Double
+    ): List<Cluster> {
+        if (points.isEmpty()) return emptyList()
+
+        val grid = mutableMapOf<Pair<Long, Long>, MutableList<MapPoint>>()
+
+        for (point in points) {
+            val gridX = (point.lng / cellSizeDegrees).toLong()
+            val gridY = (point.lat / cellSizeDegrees).toLong()
+            val cellKey = Pair(gridX, gridY)
+
+            grid.getOrPut(cellKey) { mutableListOf() }.add(point)
+        }
+
+        return grid.values.map { cellPoints ->
+            val sumReports = cellPoints.sumOf { it.reports.coerceAtLeast(1) }
+            val avgLat = cellPoints.map { it.lat }.average()
+            val avgLng = cellPoints.map { it.lng }.average()
+
+            Cluster(
+                centerLat = avgLat,
+                centerLng = avgLng,
+                totalReports = sumReports,
+                points = cellPoints
+            )
+        }
+    }
 
     fun clusterPoints(
         points: List<MapPoint>,
@@ -88,7 +122,8 @@ object ClusterEngine {
                 normX = x,
                 normY = y,
                 totalReports = c.totalReports,
-                zoneColorType = c.zoneColorType
+                zoneColorType = c.zoneColorType,
+                hasEmergency = c.hasEmergency
             )
         }
     }

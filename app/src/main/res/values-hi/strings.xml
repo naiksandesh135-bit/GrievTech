@@ -217,4 +217,16 @@
     <string name="p5_open">संलग्नक खोलें</string>
     <string name="p5_not_found">शिकायत नहीं मिली। ट्रैकिंग आईडी जाँचें।</string>
     <string name="p5_invalid_id">GT-123456 प्रारूप का उपयोग करें।</string>
+
+    <!-- Chatbot Strings -->
+    <string name="chat_title">ग्रीवटेक सहायक</string>
+    <string name="chat_subtitle">स्वचालित सहायता और ट्रैकिंग</string>
+    <string name="chat_placeholder">प्रश्न पूछें या ट्रैकिंग आईडी दर्ज करें...</string>
+    <string name="chat_typing">सहायक टाइप कर रहा है...</string>
+    <string name="chat_reset">चैट रीसेट करें</string>
+    <string name="chat_welcome">नमस्ते! मैं ग्रीवटेक सहायक हूँ। आज मैं आपकी क्या मदद कर सकता हूँ?</string>
+    <string name="chat_not_found">आईडी %1$s वाली शिकायत नहीं मिली। कृपया पुनः प्रयास करें।</string>
+    <string name="chat_found_prefix">शिकायत %1$s मिली:</string>
+    <string name="chat_open_details">विवरण खोलें</string>
+    <string name="chat_open_details_for">%1$s का विवरण खोलें</string>
 </resources>

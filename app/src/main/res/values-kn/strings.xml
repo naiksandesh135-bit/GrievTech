@@ -217,4 +217,16 @@
     <string name="p5_open">ಲಗತ್ತನ್ನು ತೆರೆಯಿರಿ</string>
     <string name="p5_not_found">ದೂರು ಸಿಗಲಿಲ್ಲ. ಟ್ರ್ಯಾಕಿಂಗ್ ಐಡಿ ಪರಿಶೀಲಿಸಿ.</string>
     <string name="p5_invalid_id">GT-123456 ಮಾದರಿಯನ್ನು ಬಳಸಿ.</string>
+
+    <!-- Chatbot Strings -->
+    <string name="chat_title">ಗ್ರೀವ್‌ಟೆಕ್ ಸಹಾಯಕ</string>
+    <string name="chat_subtitle">ಸ್ವಯಂಚಾಲಿತ ನೆರವು ಮತ್ತು ಟ್ರ್ಯಾಕಿಂಗ್</string>
+    <string name="chat_placeholder">ಪ್ರಶ್ನೆ ಕೇಳಿ ಅಥವಾ ಟ್ರ್ಯಾಕಿಂಗ್ ಐಡಿ ನಮೂದಿಸಿ...</string>
+    <string name="chat_typing">ಸಹಾಯಕ ಟೈಪ್ ಮಾಡುತ್ತಿದ್ದಾನೆ...</string>
+    <string name="chat_reset">ಚಾಟ್ ಮರುಹೊಂದಿಸಿ</string>
+    <string name="chat_welcome">ನಮಸ್ಕಾರ! ನಾನು ಗ್ರೀವ್‌ಟೆಕ್ ಸಹಾಯಕ. ನಾನು ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಲಿ?</string>
+    <string name="chat_not_found">ಐಡಿ %1$s ಇರುವ ದೂರು ಕಂಡುಬಂದಿಲ್ಲ. ದಯವಿಟ್ಟು ಪರಿಶೀಲಿಸಿ.</string>
+    <string name="chat_found_prefix">ದೂರು %1$s ಕಂಡುಬಂದಿದೆ:</string>
+    <string name="chat_open_details">ವಿವರಗಳನ್ನು ತೆರೆಯಿರಿ</string>
+    <string name="chat_open_details_for">%1$s ವಿವರಗಳನ್ನು ತೆರೆಯಿರಿ</string>
 </resources>

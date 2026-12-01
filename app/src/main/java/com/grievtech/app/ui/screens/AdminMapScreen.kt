@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -80,8 +81,11 @@ import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.FolderOverlay
 import org.osmdroid.views.overlay.Marker
 import java.io.File
+
+enum class MapStatusFilter { ALL, ACTIVE, RESOLVED }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -92,7 +96,27 @@ fun AdminMapScreen(
     viewModel: AnalyticsViewModel = hiltViewModel()
 ) {
     val mapPointsState by viewModel.mapPointsState.collectAsState()
-    val mapPoints = (mapPointsState as? Resource.Success)?.data.orEmpty()
+    val rawMapPoints = (mapPointsState as? Resource.Success)?.data.orEmpty()
+
+    var selectedStatusFilter by remember { mutableStateOf(MapStatusFilter.ALL) }
+
+    fun isStatusActive(status: String): Boolean {
+        val s = status.lowercase().replace("_", " ").trim()
+        return s == "submitted" || s == "assigned" || s == "in progress"
+    }
+
+    fun isStatusResolved(status: String): Boolean {
+        val s = status.lowercase().replace("_", " ").trim()
+        return s == "resolved" || s == "closed"
+    }
+
+    val mapPoints = remember(rawMapPoints, selectedStatusFilter) {
+        when (selectedStatusFilter) {
+            MapStatusFilter.ALL -> rawMapPoints
+            MapStatusFilter.ACTIVE -> rawMapPoints.filter { isStatusActive(it.status) }
+            MapStatusFilter.RESOLVED -> rawMapPoints.filter { isStatusResolved(it.status) }
+        }
+    }
 
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -105,7 +129,7 @@ fun AdminMapScreen(
     val redColor = Color(0xFFFF6B6B)
 
     LaunchedEffect(mapPoints) {
-        Log.d("AdminDiag", "fullmap points received=${mapPoints.size}")
+        Log.d("AdminDiag", "fullmap points received=${mapPoints.size} raw=${rawMapPoints.size} filter=$selectedStatusFilter")
     }
 
     BackHandler(enabled = selectedPoint != null) {
@@ -127,6 +151,8 @@ fun AdminMapScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
+            val clusterOverlay = remember { FolderOverlay() }
+
             val mapView = remember {
                 Configuration.getInstance().apply {
                     userAgentValue = context.packageName
@@ -141,25 +167,29 @@ fun AdminMapScreen(
 
                     controller.setZoom(5.0)
                     controller.setCenter(GeoPoint(20.5937, 78.9629))
+
+                    if (!overlays.contains(clusterOverlay)) {
+                        overlays.add(clusterOverlay)
+                    }
                 }
             }
 
             fun updateMapClusters() {
                 if (mapView.width <= 0 || mapView.height <= 0) return
 
-                mapView.overlays.clear()
+                clusterOverlay.items.clear()
                 if (mapPoints.isEmpty()) {
                     mapView.invalidate()
                     return
                 }
 
-                val clusters = ClusterEngine.clusterPoints(
+                val currentZoom = mapView.zoomLevelDouble.coerceAtLeast(3.0)
+                val cellSizeDegrees = 360.0 / (Math.pow(2.0, currentZoom) * 6.0)
+
+                val clusters = ClusterEngine.clusterPointsByGeo(
                     points = mapPoints,
-                    cellSizePx = 80.0
-                ) { lat, lng ->
-                    val point = mapView.projection.toPixels(GeoPoint(lat, lng), null)
-                    Pair(point.x.toDouble(), point.y.toDouble())
-                }
+                    cellSizeDegrees = cellSizeDegrees
+                )
 
                 var markersCount = 0
                 for (cluster in clusters) {
@@ -169,25 +199,29 @@ fun AdminMapScreen(
                         ZoneColorType.RED -> redColor.toArgb()
                     }
 
-                    val markerBitmap = createClusterMarkerBitmap(context, cluster.totalReports, colorArgb)
+                    val markerBitmap = createClusterMarkerBitmap(
+                        context = context,
+                        count = cluster.totalReports,
+                        colorArgb = colorArgb
+                    )
                     val marker = Marker(mapView).apply {
                         position = GeoPoint(cluster.centerLat, cluster.centerLng)
                         icon = android.graphics.drawable.BitmapDrawable(context.resources, markerBitmap)
                         setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
                         setOnMarkerClickListener { _, _ ->
                             if (cluster.points.size > 1) {
-                                mapView.controller.zoomIn()
                                 mapView.controller.animateTo(GeoPoint(cluster.centerLat, cluster.centerLng))
+                                mapView.controller.zoomIn()
                             } else {
                                 selectedPoint = cluster.points.firstOrNull()
                             }
                             true
                         }
                     }
-                    mapView.overlays.add(marker)
+                    clusterOverlay.add(marker)
                     markersCount++
                 }
-                Log.d("AdminDiag", "fullmap clusters=${clusters.size} markers added=$markersCount")
+                Log.d("AdminDiag", "fullmap clusters=${clusters.size} markers added=$markersCount zoom=$currentZoom")
                 mapView.invalidate()
             }
 
@@ -220,22 +254,20 @@ fun AdminMapScreen(
             LaunchedEffect(mapPoints) {
                 mapView.post {
                     updateMapClusters()
-                    if (!hasCameraFitted && mapPoints.isNotEmpty()) {
-                        fitMapBounds()
-                        hasCameraFitted = true
-                    }
+                    fitMapBounds()
+                    hasCameraFitted = true
                 }
             }
 
             DisposableEffect(lifecycleOwner) {
                 val listener = object : MapListener {
                     override fun onScroll(event: ScrollEvent?): Boolean {
-                        updateMapClusters()
+                        mapView.post { updateMapClusters() }
                         return false
                     }
 
                     override fun onZoom(event: ZoomEvent?): Boolean {
-                        updateMapClusters()
+                        mapView.post { updateMapClusters() }
                         return false
                     }
                 }
@@ -272,32 +304,61 @@ fun AdminMapScreen(
                 update = { view ->
                     view.post {
                         updateMapClusters()
-                        if (!hasCameraFitted && mapPoints.isNotEmpty()) {
-                            fitMapBounds()
-                            hasCameraFitted = true
-                        }
                     }
                 },
                 modifier = Modifier.fillMaxSize()
             )
 
-            // Zone Legend Bar
+            // Status Filter Bar + Zone Legend Bar
             Surface(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .padding(Spacing.md),
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
+                shape = Shapes.medium,
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
                 shadowElevation = Elevation.medium
             ) {
-                Row(
+                Column(
                     modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    MapZoneChip(color = greenColor, label = "Green (<5)")
-                    MapZoneChip(color = orangeColor, label = "Orange (5-9)")
-                    MapZoneChip(color = redColor, label = "Red (10+)")
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        FilterChip(
+                            selected = selectedStatusFilter == MapStatusFilter.ALL,
+                            onClick = {
+                                selectedStatusFilter = MapStatusFilter.ALL
+                            },
+                            label = { Text("All (${rawMapPoints.size})") }
+                        )
+                        FilterChip(
+                            selected = selectedStatusFilter == MapStatusFilter.ACTIVE,
+                            onClick = {
+                                selectedStatusFilter = MapStatusFilter.ACTIVE
+                            },
+                            label = { Text("Active") }
+                        )
+                        FilterChip(
+                            selected = selectedStatusFilter == MapStatusFilter.RESOLVED,
+                            onClick = {
+                                selectedStatusFilter = MapStatusFilter.RESOLVED
+                            },
+                            label = { Text("Resolved") }
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(Spacing.xxs))
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        MapZoneChip(color = greenColor, label = "Green (<5)")
+                        MapZoneChip(color = orangeColor, label = "Orange (5-9)")
+                        MapZoneChip(color = redColor, label = "Red (10+)")
+                    }
                 }
             }
 
@@ -427,7 +488,11 @@ private fun MapZoneChip(color: Color, label: String) {
     }
 }
 
-private fun createClusterMarkerBitmap(context: Context, count: Int, colorArgb: Int): Bitmap {
+private fun createClusterMarkerBitmap(
+    context: Context,
+    count: Int,
+    colorArgb: Int
+): Bitmap {
     val radius = (18 + kotlin.math.min(count, 50)).coerceIn(18, 36)
     val size = radius * 2
     val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)

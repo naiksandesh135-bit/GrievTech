@@ -217,4 +217,16 @@
     <string name="p5_open">జోడింపును తెరవండి</string>
     <string name="p5_not_found">ఫిర్యాదు కనిపించలేదు. ట్రాకింగ్ ఐడీ తనిఖీ చేయండి.</string>
     <string name="p5_invalid_id">GT-123456 ఆకృతిని ఉపయోగించండి.</string>
+
+    <!-- Chatbot Strings -->
+    <string name="chat_title">గ్రీవ్‌టెక్ సహాయకుడు</string>
+    <string name="chat_subtitle">ఆటోమేటెడ్ సహాయం మరియు ట్రాకింగ్</string>
+    <string name="chat_placeholder">ప్రశ్న అడగండి లేదా ట్రాకింగ్ ఐడీని నమోదు చేయండి...</string>
+    <string name="chat_typing">సహాయకుడు టైప్ చేస్తున్నారు...</string>
+    <string name="chat_reset">చాట్ రీసెట్ చేయండి</string>
+    <string name="chat_welcome">నమస్కారం! నేను గ్రీవ్‌టెక్ సహాయకుడిని. ఈరోజు నేను మీకు ఎలా సహాయపడగలను?</string>
+    <string name="chat_not_found">ఐడీ %1$s కలిగిన ఫిర్యాదు కనిపించలేదు. దయచేసి తనిఖీ చేయండి.</string>
+    <string name="chat_found_prefix">ఫిర్యాదు %1$s కనుగొనబడింది:</string>
+    <string name="chat_open_details">వివరాలను తెరవండి</string>
+    <string name="chat_open_details_for">%1$s వివరాలను తెరవండి</string>
 </resources>

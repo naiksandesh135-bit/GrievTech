@@ -217,4 +217,16 @@
     <string name="p5_open">இணைப்பைத் திறக்கவும்</string>
     <string name="p5_not_found">புகார் கிடைக்கவில்லை. கண்காணிப்பு ஐடியை சரிபார்க்கவும்.</string>
     <string name="p5_invalid_id">GT-123456 வடிவத்தைப் பயன்படுத்தவும்.</string>
+
+    <!-- Chatbot Strings -->
+    <string name="chat_title">கிரீவ்டெக் உதவியாளர்</string>
+    <string name="chat_subtitle">தானியங்கி உதவி மற்றும் கண்காணிப்பு</string>
+    <string name="chat_placeholder">கேள்வி கேட்கவும் அல்லது கண்காணிப்பு ஐடியை உள்ளிடவும்...</string>
+    <string name="chat_typing">உதவியாளர் தட்டச்சு செய்கிறார்...</string>
+    <string name="chat_reset">அரட்டையை மீட்டமை</string>
+    <string name="chat_welcome">வணக்கம்! நான் கிரீவ்டெக் உதவியாளர். இன்று நான் உங்களுக்கு எவ்வாறு உதவ முடியும்?</string>
+    <string name="chat_not_found">ஐடி %1$s உள்ள புகார் கிடைக்கவில்லை. தயவுசெய்து சரிபார்க்கவும்.</string>
+    <string name="chat_found_prefix">புகார் %1$s கண்டறியப்பட்டது:</string>
+    <string name="chat_open_details">விவரங்களைத் திறக்கவும்</string>
+    <string name="chat_open_details_for">%1$s விவரங்களைத் திறக்கவும்</string>
 </resources>

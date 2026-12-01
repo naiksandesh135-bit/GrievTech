@@ -217,4 +217,16 @@
     <string name="p5_open">Open attachment</string>
     <string name="p5_not_found">Complaint not found. Check the tracking ID.</string>
     <string name="p5_invalid_id">Use GT-123456 format.</string>
+
+    <!-- Chatbot Strings -->
+    <string name="chat_title">GrievTech Assistant</string>
+    <string name="chat_subtitle">Automated Help &amp; Tracking</string>
+    <string name="chat_placeholder">Ask a question or enter tracking ID...</string>
+    <string name="chat_typing">Assistant is typing...</string>
+    <string name="chat_reset">Reset Chat</string>
+    <string name="chat_welcome">Hello! I am GrievTech Automated Assistant. How can I help you today?</string>
+    <string name="chat_not_found">Could not find grievance with ID %1$s. Please check the tracking ID and try again.</string>
+    <string name="chat_found_prefix">Found Grievance %1$s:</string>
+    <string name="chat_open_details">Open details</string>
+    <string name="chat_open_details_for">Open details for %1$s</string>
 </resources>
